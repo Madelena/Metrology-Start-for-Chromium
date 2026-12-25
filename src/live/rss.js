@@ -9,6 +9,9 @@ import { fetchText, LiveError } from "./http.js";
 
 const MAX_ITEMS = 5;
 const MAX_DESCRIPTION = 600;
+const MAX_HTML = 1 << 18;
+// Pictures smaller than this in a post are icons, or count its readers.
+const LEAST_PICTURE = 48;
 
 // Tags that join the text around them rather than breaking it.
 const INLINE = new Set(("a abbr b cite code em font i mark q s small span strong " +
@@ -81,10 +84,29 @@ function readItem(node, atom, base) {
   return {
     title: childText(node, "title"),
     link: absolute(link, base),
-    image: pictures.map((url) => absolute(url, base)).find(Boolean) ?? "",
+    image: pictures.map((url) => absolute(url, base)).find(Boolean) ?? postPicture(node, base),
     published: Math.floor(Date.parse(date) / 1000) || 0,
     description: htmlToText(description).slice(0, MAX_DESCRIPTION),
   };
+}
+
+
+// POST PICTURE FINDER
+// Finds the first picture inside an item's HTML, or "", as Pinterest and Tumblr
+// name theirs nowhere else.
+function postPicture(node, base) {
+  for (const name of ["description", "encoded", "content", "summary"]) {
+    const html = childText(node, name).slice(0, MAX_HTML);
+    if (!/<img\b/i.test(html)) continue;
+    // A parsed page loads nothing and runs nothing.
+    const page = new DOMParser().parseFromString(html, "text/html");
+    for (const img of page.querySelectorAll("img[src]:not(.emoji, .wp-smiley)")) {
+      const url = absolute(img.getAttribute("src"), base);
+      const small = ["width", "height"].some((side) => parseInt(img.getAttribute(side)) < LEAST_PICTURE);
+      if (url && !small) return url;
+    }
+  }
+  return "";
 }
 
 
@@ -197,7 +219,7 @@ function decodeEntities(text) {
 // HTML TO TEXT CONVERTER
 // Converts a description's HTML to one line of plain text.
 export function htmlToText(html) {
-  const text = decodeEntities(stripTags(html.slice(0, 1 << 18)));
+  const text = decodeEntities(stripTags(html.slice(0, MAX_HTML)));
   // A feed escaped twice shows its tags only once decoded.
   const again = stripTags(text);
   return (again === text ? text : decodeEntities(again)).replace(/[\s\u00a0]+/g, " ").trim();

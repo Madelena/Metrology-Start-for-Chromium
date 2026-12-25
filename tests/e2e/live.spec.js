@@ -45,6 +45,17 @@ test("refuses a feed that defines its own entities", async ({ start }) => {
   expect(await start.evaluate(async (text) => (await import("/src/live/rss.js")).parseFeed(text), read("feed-dtd.xml"))).toBe(null);
 });
 
+test("a picture inside a post is used when the feed names none", async ({ start }) => {
+  const picture = (item) => start.evaluate(async (xml) => (await import("/src/live/rss.js")).parseFeed(xml, "https://a.test/feed").items[0].image,
+    `<rss xmlns:c="urn:c"><channel><item>${item}</item></channel></rss>`);
+  const post = (html) => `<description><![CDATA[${html}]]></description>`;
+  expect(await picture(post('<a href="/1"><img src="https://b.test/1.jpg"></a> Words'))).toBe("https://b.test/1.jpg");
+  expect(await picture(post('<img src="/count.gif" width="1" height="1"><img class="emoji" src="/smile.png"><img src="/2.jpg" width="640">'))).toBe("https://a.test/2.jpg");
+  expect(await picture(post("Words") + '<c:encoded><![CDATA[<img src="/3.jpg">]]></c:encoded>')).toBe("https://a.test/3.jpg");
+  expect(await picture(post('<img src="/4.jpg">') + '<enclosure url="/named.jpg"/>')).toBe("https://a.test/named.jpg");
+  expect(await picture(post('<img src="data:image/gif;base64,R0"><img alt="none">'))).toBe("");
+});
+
 test.describe("live tiles", () => {
   test.use({ layout: { groups: [{ tiles: [
     { id: "rss:SITE/news.xml", size: 2 }, { id: "rss:SITE/missing.xml", size: 2 },
