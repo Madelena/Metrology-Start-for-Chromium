@@ -61,6 +61,7 @@
 /* Contrast themes drop the fill, so a border has to show where a tile ends. */
 @media (forced-colors: active) {
   .plate { border: 1px solid CanvasText; }
+  .glyph, .outline, .glass { filter: none; }
 }
 
 /* Tilt and press, set by src/view/pointer.js. */
@@ -115,6 +116,14 @@
 /* STATIC FACE */
 .tile-icon { display: grid; place-items: center; flex: none; width: var(--icon); height: var(--icon); }
 .tile-icon > * { width: 100%; height: 100%; object-fit: contain; }
+/* Icons that would blend into the tile, found by src/view/tile-icon.js. */
+.glyph.light { filter: brightness(0) invert(1); }
+.glyph.dark { filter: brightness(0); }
+/* As Metrology Start's GlazePixels: white, with brightness as the opacity. The
+   filters are in start.html. */
+.glass.light { filter: url("#glass-light"); }
+.glass.dark { filter: url("#glass-dark"); }
+.outline { --line: drop-shadow(0 0 .6px var(--tile-text)); filter: var(--line) var(--line) var(--line) var(--line); }
 .letter { display: grid; place-items: center; font-size: calc(var(--icon) * .8); font-weight: 300; line-height: 1; }
 .static { display: grid; place-items: center; padding: 0; }
 .static > .tile-icon { --icon: calc(40 * var(--u)); }

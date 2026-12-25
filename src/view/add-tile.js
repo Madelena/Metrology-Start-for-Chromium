@@ -5,13 +5,14 @@
 
 import { FEATURES, askForFeature, askToRead, canRead } from "../live/permissions.js";
 import { refreshKind } from "../live/scheduler.js";
-import { readSite } from "../live/site.js";
+import { readSite, readSiteColor } from "../live/site.js";
 import { addTile, findTile } from "../model/edit.js";
 import { newTile, SIZE, tileKind, tileTarget } from "../model/layout.js";
 import { webUrl } from "../model/links.js";
 import { edit, getLayout } from "../state.js";
-import { t } from "../text.js";
+import { count, t } from "../text.js";
 import { customizeTile } from "./customize-tile.js";
+import { toast } from "./dom.js";
 import { openCard, textBox } from "./settings-card.js";
 import { shownPage } from "./pages.js";
 import { focusTile } from "./surface.js";
@@ -30,6 +31,47 @@ function pin(id, options, group) {
 }
 
 
+// SITE FINDER
+// Finds the page that a website or RSS tile takes its details from.
+export function siteOf(tile) {
+  return tileKind(tile) === "rss" ? new URL("/", tileTarget(tile)).href : tileTarget(tile);
+}
+
+
+// SITE COLOR UPDATER
+// Updates the color of each of these website and RSS tiles from its site,
+// keeping what it has when the site gives none; returns how many it found.
+export async function updateSiteColors(tiles, options = () => undefined) {
+  const found = new Map(), waiting = [...tiles];
+  // Reads one site after another; a few run side by side.
+  const read = async () => {
+    for (let tile; (tile = waiting.shift());) {
+      const color = await readSiteColor(siteOf(tile));
+      if (color) found.set(tile.key, { id: tile.id, color });
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, read));
+  edit((layout) => {
+    for (const [key, { id, color }] of found) {
+      const { tile } = findTile(layout, key);
+      if (tile?.id === id) tile.siteColor = color;
+    }
+  }, options());
+  return found.size;
+}
+
+
+// THE SITE COLOR REFRESHER
+// Asks to read every website tile's site, then updates their colors.
+export async function refreshSiteColors() {
+  const tiles = getLayout().groups.flatMap((group) => group.tiles).filter((tile) => ["url", "rss"].includes(tileKind(tile)));
+  // Asked first, as the browser only shows its prompt straight from a click.
+  await askToRead(tiles.map(siteOf));
+  toast(t("readingColors"));
+  toast(count("colorsUpdated", await updateSiteColors(tiles)));
+}
+
+
 // SITE FILLER
 // Fills in a website or RSS tile's name, icon and color, and a website's feed,
 // once the site has been read, unless the tile has gone or changed by then.
@@ -37,7 +79,7 @@ export async function fillSite(key, options = () => undefined) {
   const { tile } = findTile(getLayout(), key);
   if (!tile) return;
   const own = tileKind(tile) === "rss";
-  const { feed, ...site } = await readSite(own ? new URL("/", tileTarget(tile)).href : tileTarget(tile));
+  const { feed, ...site } = await readSite(siteOf(tile));
   const feeds = !own && feed && await canRead(feed) ? [{ url: feed }] : [];
   if (findTile(getLayout(), key).tile?.id !== tile.id) return;
   edit((layout) => {

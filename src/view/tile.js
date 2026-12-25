@@ -3,13 +3,13 @@
 // =============================================================================
 // One tile on screen: its element, its faces and what selecting it does.
 
-import { readableFill } from "../model/color.js";
 import { tileKind, tileTarget, SIZE_NAMES } from "../model/layout.js";
 import { SPANS } from "../model/arrange.js";
 import { t } from "../text.js";
 import { el } from "./dom.js";
 import { tileFaces } from "./faces.js";
 import { Flipper } from "./flip.js";
+import { iconLook, ownColor } from "./look.js";
 import { tileName } from "./tile-icon.js";
 
 
@@ -38,21 +38,21 @@ export class TileView {
 
   // TILE UPDATER
   // Updates the tile to match the layout, rebuilding it only when something but
-  // its place has changed.
+  // its place, or how the page's look shows its icon, has changed.
   update(tile, animation) {
     this.tile = tile;
-    const saved = JSON.stringify({ ...tile, row: 0, col: 0, animation });
+    const color = ownColor(tile);
+    const saved = JSON.stringify({ ...tile, row: 0, col: 0, animation, color, icon: iconLook(tile) });
     if (saved === this.saved) return;
     this.saved = saved;
     this.animation = animation;
     const { cols, rows } = SPANS[tile.size];
-    const color = tile.color === "auto" ? tile.siteColor : tile.color === "accent" ? "" : tile.color;
     Object.assign(this.el.dataset, {
-      size: SIZE_NAMES[tile.size], kind: tileKind(tile), color: tile.color === "auto" ? "auto" : "own",
+      size: SIZE_NAMES[tile.size], kind: tileKind(tile), color: color || tile.color === "accent" ? "own" : "auto",
     });
     this.el.style.setProperty("--cols", cols);
     this.el.style.setProperty("--rows", rows);
-    if (color) this.el.style.setProperty("--tile-color", readableFill(color));
+    if (color) this.el.style.setProperty("--tile-color", color);
     else this.el.style.removeProperty("--tile-color");
     this.refresh();
   }

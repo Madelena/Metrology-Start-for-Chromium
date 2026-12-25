@@ -23,6 +23,7 @@ const CHOICES = {
   scroll: ["horizontal", "vertical"],
   background: ["flat", "picture", "acrylic"],
   liveTileAnimation: ["slide", "flip"],
+  iconStyle: ["color", "glass"],
 };
 
 // Each tile option's allowed values, the default first.
@@ -32,7 +33,7 @@ const TILE_CHOICES = {
   units: ["automatic", "celsius", "fahrenheit"],
 };
 
-const FLAGS = { backgroundShade: true, tileBlur: false, tileBackplate: false };
+const FLAGS = { siteColors: true, backgroundShade: true, tileBlur: false, tileBackplate: false };
 
 // The kinds of tile, by the prefix of their id.
 const KINDS = ["url", "rss", "calendar", "weather", "clock", "bookmarks", "topsites", "recent"];
@@ -215,7 +216,7 @@ function readTile(raw) {
     siteName: cleanText(raw.siteName),
     siteIcon: cleanPicture(raw.siteIcon),
     siteColor: hexColor(raw.siteColor),
-    color: cleanColor(raw.color),
+    color: raw.color === "site" ? "site" : cleanColor(raw.color),
     shade: readShade(raw.shade),
     opensSite: raw.opensSite === true,
     feedLook: readFeedLook(raw.feedLook),

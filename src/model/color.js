@@ -56,6 +56,80 @@ export function readableFill(hex) {
 }
 
 
+// SITE FILL MAKER
+// Makes a tile fill from the color a site gives itself, or "" from a light
+// gray, which would only turn muddy; a near black is lightened until the tile
+// shows against a dark page.
+export function siteFill(hex) {
+  if (dominantColor([...channels(hex), 255])) return readableFill(hex);
+  if (contrastWithWhite(hex) < 4.5) return "";
+  let rgb = channels(hex);
+  while (contrastWithWhite(fromChannels(rgb)) > 12) rgb = rgb.map((c) => c + (255 - c) * 0.02);
+  return fromChannels(rgb);
+}
+
+
+// COLOR GAP MEASURER
+// Measures how different two colors look, given as red, green and blue: their
+// distance in Oklab, 0 for the same to 1 for black and white.
+function colorGap(one, other) {
+  const [a, b] = [one, other].map((rgb) => {
+    const [r, g, b] = rgb.map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+    const l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0815 * b);
+    const m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b);
+    const s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b);
+    return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s];
+  });
+  return Math.hypot(...a.map((c, i) => c - b[i]));
+}
+
+
+// ICON SURVEYOR
+// Surveys a square icon's RGBA pixels `data`: whether too few of them pass
+// `seen` for it to be made out, and whether it is a `badge`, a solid shape such
+// as a disc that says nothing without the mark inside it.
+function surveyIcon(data, seen) {
+  const side = Math.sqrt(data.length / 4);
+  let solid = 0, clear = 0, left = side, right = 0, top = side, bottom = 0;
+  for (let i = 0; i < side * side; i++) {
+    const [r, g, b, a] = data.slice(i * 4, i * 4 + 4);
+    if (a < 128) continue;
+    const x = i % side, y = Math.floor(i / side);
+    [left, right, top, bottom] = [Math.min(left, x), Math.max(right, x + 1), Math.min(top, y), Math.max(bottom, y + 1)];
+    solid++;
+    if (seen([r, g, b])) clear++;
+  }
+  // A disc covers 0.79 of the square around it.
+  return { lost: solid > 0 && clear < solid * 0.1, badge: solid / ((right - left) * (bottom - top)) > 0.75 };
+}
+
+
+// BLEND REMEDY CHOOSER
+// Chooses how to show an icon, as pixels for surveyIcon, on `fill`:
+// - "": as it is, since enough of it stands out
+// - "glyph": as a plain shape, since its colors blend in
+// - "outline": outlined, since as a plain shape it would only be a blob
+export function blendRemedy(data, fill) {
+  const behind = channels(fill);
+  const { lost, badge } = surveyIcon(data, (rgb) => colorGap(rgb, behind) > 0.2);
+  return lost ? badge ? "outline" : "glyph" : "";
+}
+
+
+// FAINT GLASS CHECKER
+// Checks whether an icon all but vanishes in glass, which makes its dark parts
+// see-through, or its bright ones when drawn `dark` on a light tile.
+export function faintAsGlass(data, dark) {
+  const shows = (least) => ([r, g, b]) => {
+    const bright = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    return (dark ? 1 - bright : bright) > least;
+  };
+  const { lost, badge } = surveyIcon(data, shows(0.3));
+  // A faint badge still beats a blob, unless next to nothing is left of it.
+  return lost && (!badge || surveyIcon(data, shows(0.15)).lost);
+}
+
+
 // DOMINANT COLOR FINDER
 // Finds the most common strong color in RGBA pixels `data`, as "#rrggbb", or
 // "" when the picture is only black, white, gray or clear.

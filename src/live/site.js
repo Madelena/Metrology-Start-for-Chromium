@@ -3,7 +3,7 @@
 // =============================================================================
 // Finds the name, icon, color and feed of a website tile's site from its page.
 
-import { dominantColor, hexColor, readableFill } from "../model/color.js";
+import { dominantColor, hexColor, readableFill, siteFill } from "../model/color.js";
 import { hostOf } from "../model/links.js";
 import { keepPicture } from "../model/store.js";
 import { faviconUrl } from "./browser.js";
@@ -26,7 +26,7 @@ export async function readSite(url) {
       const page = new DOMParser().parseFromString(text, "text/html");
       site.siteName = pageName(page);
       site.feed = linkedFeed(page, base);
-      site.siteColor = pageColor(page);
+      site.siteColor = await pageColor(page, base);
       for (const icon of iconLinks(page, base)) {
         const blob = await fetchIcon(icon);
         if (!blob) continue;
@@ -44,6 +44,20 @@ export async function readSite(url) {
   }
   if (site.siteColor) site.siteColor = readableFill(site.siteColor);
   return site;
+}
+
+
+// SITE COLOR READER
+// Reads only the color a site gives itself, or "" when it gives none or may not
+// be read.
+export async function readSiteColor(url) {
+  if (!await canRead(url)) return "";
+  try {
+    const { text, url: base } = await fetchText(url);
+    return await pageColor(new DOMParser().parseFromString(text, "text/html"), base);
+  } catch {
+    return "";
+  }
 }
 
 
@@ -68,14 +82,34 @@ function pageName(page) {
 
 
 // PAGE COLOR READER
-// Reads the color a page asks tiles or the browser to use, unless it is a gray
-// that says nothing about the site.
-function pageColor(page) {
-  for (const name of ["msapplication-TileColor", "theme-color"]) {
-    const color = hexColor(meta(page, name));
-    if (color && dominantColor([1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)).concat(255))) return color;
+// Reads a tile fill from the color a page asks the browser to use, its web
+// app's or the one it asks Windows tiles to use, in that order, or "".
+async function pageColor(page, base) {
+  const named = (name) => [...page.querySelectorAll(`meta[name="${name}" i]`)].map((tag) => tag.content);
+  const first = (texts) => texts.map(cssColor).map((color) => color && siteFill(color)).find(Boolean);
+  return first(named("theme-color")) || first([await appColor(page, base)]) || first(named("msapplication-TileColor")) || "";
+}
+
+
+// WEB APP COLOR READER
+// Reads the theme color in the page's web app manifest, or "".
+async function appColor(page, base) {
+  const link = page.querySelector('link[rel~="manifest" i]')?.getAttribute("href");
+  try {
+    return link ? JSON.parse((await fetchText(new URL(link, base).href)).text).theme_color ?? "" : "";
+  } catch {
+    return "";
   }
-  return "";
+}
+
+
+// CSS COLOR READER
+// Reads any opaque CSS color as "#rrggbb", or "".
+function cssColor(text) {
+  if (!CSS.supports("color", text)) return "";
+  const context = new OffscreenCanvas(1, 1).getContext("2d");
+  context.fillStyle = text;
+  return hexColor(context.fillStyle);
 }
 
 
@@ -113,7 +147,7 @@ async function fetchIcon(url) {
 
 // PICTURE DRAWER
 // Draws a picture small and returns its pixels, or null when it is not one.
-async function drawPicture(blob) {
+export async function drawPicture(blob) {
   const url = URL.createObjectURL(blob);
   try {
     const image = new Image();

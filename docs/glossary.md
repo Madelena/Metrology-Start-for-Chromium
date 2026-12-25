@@ -27,7 +27,9 @@ Terms shared with Metrology Start keep its meaning. Add a term here before using
 | Theme | Automatic, Light or Dark |
 | Tile backplate | A solid layer under a Fluent tile's fill |
 | Tile blur | Blurring the background behind Fluent tiles |
-| Tile color | A tile's own fill: Automatic, Accent color or Custom |
+| Tile color | A tile's own fill: Automatic, Website color, Accent color or Custom. Automatic goes by Website colors |
+| Website colors | The choice in Customize Metrology Start to fill website and RSS tiles with their site's own color |
+| Icon style | Color, or Glass: icons in white, with their brightness as their opacity, as in Metrology Start. Menus keep color |
 | Tile shade | How a picture is darkened, tinted or blurred under text |
 | Tile style | Metro or Fluent |
 | Tilt | A pressed tile leaning toward the pointer |

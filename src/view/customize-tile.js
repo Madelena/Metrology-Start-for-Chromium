@@ -16,7 +16,7 @@ import { calendarUrl, hostOf, webUrl } from "../model/links.js";
 import { keepPicture } from "../model/store.js";
 import { edit, getLayout, holdOtherTabs, setLayout } from "../state.js";
 import { t } from "../text.js";
-import { fillSite } from "./add-tile.js";
+import { fillSite, siteOf, updateSiteColors } from "./add-tile.js";
 import { el, toast } from "./dom.js";
 import { button, checkbox, colors, dropdown, openCard, slider, textBox, toggle } from "./settings-card.js";
 import { ownName } from "./tile-icon.js";
@@ -189,17 +189,32 @@ function appearanceRows(rows, tile) {
   rows.row({ label: t("tileSize"), control: dropdown(
     SIZE_NAMES.map((name, size) => [size, t("size_" + name)]), tile.size,
     (size) => alter((_, layout) => resizeTile(layout, open.key, Number(size)), true)) });
-  colorRows(rows, tile.color, t("tileColor"), t("automatic"), getLayout().accent, set("color", true));
+  colorRows(rows, tile.color, t("tileColor"), t("automatic"), getLayout().accent, setColor,
+    ["url", "rss"].includes(tileKind(tile)) ? [["site", t("websiteColor")]] : []);
   if (live && (tileKind(tile) === "rss" || tile.feeds.some((feed) => !feed.url.startsWith("ics:")))) shadeRows(rows, tile);
 }
 
 
+// TILE COLOR SETTER
+// Sets the tile's color, reading the site's own again for Website color.
+async function setColor(value) {
+  const { key } = open;
+  const asked = value === "site" && askToRead([siteOf(current())]);
+  set("color", true)(value);
+  if (!asked) return;
+  await asked;
+  await updateSiteColors([findTile(getLayout(), key).tile].filter(Boolean), () => (open?.key === key ? PREVIEW : undefined));
+  if (open?.key === key) showPreview();
+}
+
+
 // COLOR ROW ADDER
-// Adds a color choice, with the palette under it while it is Custom.
-export function colorRows(rows, value, label, automatic, start, change) {
+// Adds a color choice, with the palette under it while it is Custom; `more` are
+// choices to put after the automatic one.
+export function colorRows(rows, value, label, automatic, start, change, more = []) {
   const custom = Boolean(hexColor(value));
   rows.row({ label, control: dropdown(
-    [["auto", automatic], ["accent", t("accentColor")], ["custom", t("custom")]], custom ? "custom" : value,
+    [["auto", automatic], ...more, ["accent", t("accentColor")], ["custom", t("custom")]], custom ? "custom" : value,
     (choice) => change(choice === "custom" ? start : choice)) });
   if (custom) rows.row({ label: t("customColor"), below: true, control: colors(value, change) });
 }

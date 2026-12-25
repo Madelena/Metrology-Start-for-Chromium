@@ -28,5 +28,16 @@
     <section id="bookmarks-page" inert></section>
   </div>
   <div id="toast" role="status"></div>
+  <!-- Icon style's Glass, as styles/tiles.css uses it. -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <filter id="glass-light" color-interpolation-filters="sRGB">
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  .2126 .7152 .0722 0 0"/>
+      <feComposite operator="in" in2="SourceAlpha"/>
+    </filter>
+    <filter id="glass-dark" color-interpolation-filters="sRGB">
+      <feColorMatrix values="0 0 0 0 .1  0 0 0 0 .1  0 0 0 0 .1  -.2126 -.7152 -.0722 0 1"/>
+      <feComposite operator="in" in2="SourceAlpha"/>
+    </filter>
+  </svg>
 </body>
 </html>

@@ -50,6 +50,8 @@ Acrylic (`BackdropEffectFactory`) is blur 30 and saturation 1.25 under a tint: #
 
 The name sits in a 24px row, 4px above the bottom edge, with 8px at the sides (`AddBranding`). Icons are 24 on Small, 40 on Medium and Wide, 72 on Large.
 
+Glass icons follow `GlazePixels`: white, with brightness as the opacity. New here: on light tiles they are dark instead, and an icon that would blend into its tile, or vanish as glass, shows as a plain shape. A site's own tile color is also new.
+
 ## Motion
 
 | | |

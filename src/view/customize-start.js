@@ -10,6 +10,7 @@ import { firstLayout } from "../model/layout.js";
 import { keepPicture, pictureBlob } from "../model/store.js";
 import { edit, getLayout, holdOtherTabs, setLayout } from "../state.js";
 import { count, t } from "../text.js";
+import { refreshSiteColors } from "./add-tile.js";
 import { choosePicture, colorRows } from "./customize-tile.js";
 import { el, toast } from "./dom.js";
 import { button, checkbox, colors, dropdown, openCard, toggle } from "./settings-card.js";
@@ -46,7 +47,7 @@ export function customizeStart() {
     onCancel: () => end(false),
     fill: (rows) => {
       const layout = getLayout();
-      lookRows(rows, layout, set);
+      lookRows(rows, layout, set, leave);
       tileRows(rows, layout, set);
       rows.heading(t("backup"));
       rows.row({ label: t("export"), note: t("exportNote"), control: button(t("exportButton"), () => exportLayout(calendars)) });
@@ -62,7 +63,7 @@ export function customizeStart() {
 
 // LOOK ROW ADDER
 // Adds the rows for the tile style, theme, colors and background.
-function lookRows(rows, layout, set) {
+function lookRows(rows, layout, set, leave) {
   const fluent = layout.tileStyle === "fluent";
   rows.heading(t("appearance"));
   rows.row({ label: t("tileStyle"), control: dropdown(
@@ -73,6 +74,10 @@ function lookRows(rows, layout, set) {
       rows.row({ label: t("tileBlur"), note: t("tileBlurNote"), control: toggle(layout.tileBlur, set("tileBlur")) });
     }
   }
+  rows.row({ label: t("iconStyle"), control: dropdown(
+    [["color", t("iconColor")], ["glass", t("glass")]], layout.iconStyle, set("iconStyle")) });
+  rows.row({ label: t("siteColors"), note: t("siteColorsNote"), control: toggle(layout.siteColors, set("siteColors")) });
+  rows.row({ label: t("updateColors"), note: t("updateColorsNote"), control: button(t("update"), leave(refreshSiteColors)) });
   rows.row({ label: t("theme"), control: dropdown(
     [["automatic", t("automatic")], ["light", t("light")], ["dark", t("dark")]], layout.theme, set("theme")) });
   rows.row({ label: t("accentColor"), below: true, control: colors(layout.accent, set("accent", true)) });

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { firstLayout, newShade, newTile, readLayout, writeLayout } from "../../src/model/layout.js";
 import { calendarUrl, hostOf, originPattern, webUrl } from "../../src/model/links.js";
-import { contrastWithWhite, dominantColor, hexColor, PALETTE, readableFill } from "../../src/model/color.js";
+import { blendRemedy, contrastWithWhite, faintAsGlass, siteFill, dominantColor, hexColor, PALETTE, readableFill } from "../../src/model/color.js";
 
 
 // FIXTURE READER
@@ -97,6 +97,45 @@ test("tile fills keep white text readable", () => {
   assert.equal(readableFill("#0050ef"), "#0050ef");
   assert.equal(hexColor("#ABC"), "#aabbcc");
   assert.equal(hexColor("abc"), "");
+});
+
+test("blendRemedy finds icons that can't be told from the tile", () => {
+  // Draws a 20 pixel square icon from a function that gives each pixel's color.
+  const icon = (color) => Uint8ClampedArray.from({ length: 1600 }, (_, i) => color((i >> 2) % 20, Math.floor(i / 80))[i % 4]);
+  const red = [200, 30, 40, 255], bright = [235, 35, 45, 255], white = [255, 255, 255, 255], clear = [0, 0, 0, 0];
+  const cross = (color) => icon((x, y) => (Math.abs(x - 10) < 3 || Math.abs(y - 10) < 3 ? color : clear));
+  const disc = (inside) => icon((x, y) => (Math.hypot(x - 9.5, y - 9.5) < 4 ? inside : Math.hypot(x - 9.5, y - 9.5) < 10 ? bright : clear));
+  assert.equal(blendRemedy(cross(bright), "#c81e28"), "glyph");
+  assert.equal(blendRemedy(cross(bright), "#333333"), "");
+  assert.equal(blendRemedy(cross(white), "#f9f9f9"), "glyph");
+  assert.equal(blendRemedy(disc(red), "#c81e28"), "outline");
+  assert.equal(blendRemedy(disc(white), "#c81e28"), "", "a white mark inside is enough");
+  assert.equal(blendRemedy(icon(() => clear), "#333333"), "");
+});
+
+test("faintAsGlass finds icons that glass would hide", () => {
+  const icon = (...rgb) => Uint8ClampedArray.from({ length: 400 }, (_, i) => [...rgb, 255][i % 4]);
+  assert.equal(faintAsGlass(icon(0, 0, 0), false), true);
+  assert.equal(faintAsGlass(icon(0, 0, 0), true), false);
+  assert.equal(faintAsGlass(icon(255, 255, 255), true), true);
+  assert.equal(faintAsGlass(icon(0, 120, 215), false), false);
+  assert.equal(faintAsGlass(icon(84, 51, 235), false), false, "a badge may be fainter than a glyph");
+});
+
+test("siteFill keeps colors and near blacks, but not light grays", () => {
+  assert.equal(siteFill("#7a1fa2"), "#7a1fa2");
+  assert.ok(contrastWithWhite(siteFill("#ffcc00")) >= 4.5);
+  assert.equal(siteFill("#ffffff"), "");
+  assert.ok(contrastWithWhite(siteFill("#000000")) <= 12);
+});
+
+test("Website color and Icon style survive a round trip", () => {
+  const saved = writeLayout(readLayout({ iconStyle: "glass", siteColors: false, backgroundColor: "site",
+    groups: [{ tiles: [{ id: "url:https://a.test/", color: "site" }] }] }).layout);
+  assert.equal(saved.iconStyle, "glass");
+  assert.equal(saved.siteColors, false);
+  assert.equal(saved.backgroundColor, undefined);
+  assert.equal(saved.groups[0].tiles[0].color, "site");
 });
 
 test("dominantColor ignores gray and stray pixels", () => {

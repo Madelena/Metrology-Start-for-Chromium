@@ -10,6 +10,7 @@ import { getLayout } from "../state.js";
 import { t } from "../text.js";
 import { el } from "./dom.js";
 import { icon } from "./icons.js";
+import { iconLook } from "./look.js";
 import { shownPage } from "./pages.js";
 import { cardIsOpen } from "./settings-card.js";
 import { currentTile, focusTile } from "./surface.js";
@@ -71,7 +72,7 @@ async function find() {
   // Typing goes on while the browser searches.
   if (turn !== asked) return;
   options = [
-    ...tiles.map((tile) => ({ name: tileName(tile), picture: tileIcon(tile), section: t("tiles"), run: (newTab) => {
+    ...tiles.map((tile) => ({ name: tileName(tile), picture: tileIcon(tile, iconLook()), section: t("tiles"), run: (newTab) => {
       const link = tileLink(tile);
       if (link) openPage(link, newTab);
       else focusTile(tile.key);

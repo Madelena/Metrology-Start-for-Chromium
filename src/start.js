@@ -8,7 +8,7 @@ import { watchBrowser } from "./live/browser.js";
 import { refreshKind, startScheduler, track } from "./live/scheduler.js";
 import { layoutKeys } from "./live/sources.js";
 import { pruneDatabase } from "./model/store.js";
-import { loadState, onLayout } from "./state.js";
+import { getLayout, loadState, onLayout } from "./state.js";
 import { t } from "./text.js";
 import { addSiteTile } from "./view/add-tile.js";
 import { mountBookmarks, refreshBookmarks } from "./view/bookmarks-page.js";
@@ -89,6 +89,8 @@ async function start() {
     refreshPreview(key);
     refreshStatuses();
   });
+  // The icons go by the color behind them, which Automatic changes with Windows.
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => renderSurface(getLayout()));
   await showLook(layout);
   renderSurface(layout);
   watchBrowser((kind) => {

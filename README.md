@@ -5,6 +5,8 @@ Live tiles for the new tab page, in Metro or Fluent, with no ads and no tracking
 ## Features
 
 - **Two tile styles:** Metro or Fluent, in light or dark, with an accent color and a flat, picture or acrylic background.
+- **Website colors:** tiles take the color of the site they open, or the accent color.
+- **Two icon styles:** Color, or Glass for white see-through icons.
 - **Two layouts:** sideways, as in Windows 8, or downward in group columns, as in Metrology Start.
 - **Live tiles:** websites with their own feeds, RSS and Atom, calendars from ICS links, weather, world clocks, bookmark folders, most visited sites and recently closed tabs.
 - **All bookmarks:** scroll on past the end of the tiles, or select the arrow at the bottom left.
