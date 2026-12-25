@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-  <!-- The tab's icon. It goes by the browser's light or dark mode, not the
-       page's Theme setting, as the browser colors the tab it sits on. -->
+  <!-- The tab's icon at 100% and 200% scaling. It goes by the browser's light or
+       dark mode, not the page's Theme setting, as the browser colors the tab. It is
+       half a unit off center, as centering would blur the lines at 100%. -->
   <style>
     path { fill: none; stroke: #1f1f1f; }
     @media (prefers-color-scheme: dark) { path { stroke: #fff; } }
   </style>
-  <!-- Half a unit off center, as centering would blur the lines at 16px. -->
-  <path d="M.5.5h6v6h-6zM8.5.5h6v6h-6zM.5 8.5h6v6h-6zM8.5 8.5h6v6h-6z"/>
+  <path d="M0.5 0.5h6v6h-6zM8.5 0.5h6v6h-6zM0.5 8.5h6v6h-6zM8.5 8.5h6v6h-6z"/>
 </svg>
