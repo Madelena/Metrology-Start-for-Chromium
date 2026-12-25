@@ -164,7 +164,7 @@ function renderGroup(group, layout, least = {}) {
     const grip = el("span", { class: "grip", title: t("dragGroup") }, icon("grip"));
     const box = el("div", { class: "group-tiles" });
     view = { name, mark, box, el: el("section", { class: "group", role: "group", "data-key": group.key },
-      el("header", { class: "group-header" }, mark, name, grip), box) };
+      el("header", { class: "group-header" }, el("div", { class: "group-title" }, mark, name), grip), box) };
     groups.set(group.key, view);
   }
   const name = groupName(group), sign = groupIcon(group);

@@ -376,7 +376,7 @@ function folderMenu({ id, title, items }) {
       toast(t("pinned"), [t("showStart"), () => showPage("start")]);
     } },
     null,
-    { label: t("hideFolder"), glyph: "remove", run: () => hideFolder(id, title) },
+    { label: t("hideFolder"), glyph: "hide", run: () => hideFolder(id, title) },
   ];
 }
 

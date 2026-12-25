@@ -142,8 +142,6 @@ body { timeline-scope: --tiles; }
   overscroll-behavior: none;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
-  /* Dragging a group would otherwise select the names it passes. */
-  user-select: none;
 }
 :root:not([data-scroll="vertical"]) #surface {
   overflow: auto hidden;
@@ -218,7 +216,7 @@ body { timeline-scope: --tiles; }
   cursor: default;
 }
 /* As text, so the font decides how glyphs and marks look. */
-.menu :is(.symbol, .mark) { display: grid; justify-content: center; flex: none; width: 16px; font: 16px/1 var(--font-symbol); font-variant-emoji: text; }
+.menu :is(.symbol, .mark) { display: grid; justify-content: center; flex: none; width: 16px; font: 16px/1 var(--font-symbol); }
 .menu .mark { margin-left: auto; font-size: 12px; }
 .menu button:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--hover); }
 .menu button:focus-visible { outline-offset: -2px; }

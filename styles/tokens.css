@@ -99,7 +99,10 @@
 /* BASE ELEMENTS */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
-body { background: var(--page); color: var(--text); font: 14px/1.4 var(--font); }
+/* Only what is typed can be selected, as in an app. */
+body { background: var(--page); color: var(--text); font: 14px/1.4 var(--font); user-select: none; }
+input { user-select: text; }
+::placeholder { user-select: none; }
 h1, h2, h3, p { margin: 0; font: inherit; }
 button, input, select { font: inherit; color: inherit; }
 a { color: inherit; }

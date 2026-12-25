@@ -53,6 +53,23 @@ test.describe("a website tile", () => {
 });
 
 
+test("only typed text can be selected", async ({ start }) => {
+  const selected = () => start.evaluate(() => String(getSelection()));
+  const title = await start.locator("#page-title").boundingBox();
+  const search = start.getByRole("combobox", { name: "Search" });
+  const box = await search.boundingBox();
+  await start.mouse.move(title.x + 2, title.y + title.height / 2);
+  await start.mouse.down();
+  await start.mouse.move(box.x + box.width - 5, box.y + box.height / 2, { steps: 6 });
+  await start.mouse.up();
+  expect(await selected()).toBe("");
+  await start.keyboard.press("Control+a");
+  expect(await selected()).toBe("");
+  await search.fill("harbor");
+  await search.dblclick();
+  expect(await selected()).toBe("harbor");
+});
+
 test.describe("an icon", () => {
   const icons = { purple: "#7a1fa2", white: "#ffffff", black: "#000000" };
   test.use({ layout: { tileStyle: "metro", groups: [{ tiles: Object.keys(icons).map((name) => ({

@@ -9,7 +9,7 @@
    The first one installed is used. */
 :root {
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --font-symbol: "Segoe UI Symbol", var(--font);  /* the glyphs in menus */
+  --font-symbol: "Segoe MDL2 Assets", var(--font);  /* the glyphs in menus */
 }
 
 

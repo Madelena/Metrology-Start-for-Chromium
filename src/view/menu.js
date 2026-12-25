@@ -7,26 +7,24 @@ import { el } from "./dom.js";
 
 const EDGE = 8;
 
-// Glyphs of Segoe UI Symbol, most of them Windows 8's own for its app bars.
+// Glyphs of Segoe MDL2 Assets, which Windows 10 and 11 come with.
 const GLYPHS = {
   // What a tile opens.
-  article: "\u{1f4f0}", site: "\ue12b", newTab: "\ue17c", link: "\ue167",
+  article: "\ue8a1", site: "\ue774", newTab: "\ue8a7", link: "\ue71b",
   // What can be done to it.
-  customize: "\ue2b1", resize: "\ue1d9", pin: "\ue141", unpin: "\ue196", edit: "\ue104", rename: "\ue13e",
-  move: "\ue140", newGroup: "\ue1da", remove: "\ue10a", delete: "\ue107", show: "\ue18b", more: "\ue10c",
+  customize: "\ue771", resize: "\ue740", pin: "\ue718", unpin: "\ue77a", edit: "\ue70f", rename: "\ue8ac",
+  move: "\ue7c2", newGroup: "\ue8f4", remove: "\ue711", delete: "\ue74d", show: "\ue890", hide: "\ued1a", more: "\ue712",
   // Tile sizes, and ways to move.
-  small: "\u25ab", medium: "\u25fb", wide: "\u25ad", large: "\u25a1",
-  up: "\ue110", down: "\ue1fd", left: "\ue112", right: "\ue111",
+  small: "\ue743", medium: "\ue744", wide: "\ue745", large: "\ue747",
+  up: "\ue74a", down: "\ue74b", left: "\ue72b", right: "\ue72a",
   // Kinds of tiles and groups.
-  widget: "\ue138", calendar: "\ue163", weather: "\u2600", clock: "\ue121",
-  auto: "\ue179", topsites: "\ue113", bookmarks: "\ue188", recent: "\ue10e",
+  widget: "\ueca5", calendar: "\ue787", weather: "\ue706", clock: "\ue823",
+  auto: "\ue8fd", topsites: "\ue734", bookmarks: "\ue8b7", recent: "\ue81c",
 };
 
 // Other systems lack that font, and would show boxes for its private codes.
 const HAS_GLYPHS = navigator.platform.startsWith("Win");
-
-// Characters that Segoe UI Symbol has, and other systems' fonts too.
-const CHECK = "\u2713", FORWARD = "\u276f";
+const [CHECK, FORWARD] = HAS_GLYPHS ? ["\ue73e", "\ue76c"] : ["\u2713", "\u276f"];
 
 let open = null;
 

@@ -89,6 +89,16 @@ test("a group can be made automatic, and ordinary again", async ({ start }) => {
   await expect.poll(async () => (await savedLayout(start)).groups[0].tiles.map((tile) => tile.id)).toEqual(["clock:", "url:https://alpha.test/"]);
 });
 
+test("a group's icon stays to the left of its name as both leave", async ({ start }) => {
+  await start.setViewportSize({ width: 280, height: 700 });
+  const title = group(start).locator(".group-title");
+  for (const share of [0, 0.8, 1]) {
+    await start.locator("#surface").evaluate((node, part) => (node.scrollLeft = part * (node.scrollWidth - node.clientWidth)), share);
+    const [mark, name] = [await title.locator(".mark").boundingBox(), await title.locator(".group-name").boundingBox()];
+    expect(name.x - mark.x - mark.width).toBeCloseTo(4, 0);
+  }
+});
+
 test("an automatic group can be added and removed", async ({ start }) => {
   await start.locator(".group-name").first().click({ button: "right" });
   await start.getByRole("menuitem", { name: "Add automatic group" }).click();
