@@ -1,9 +1,13 @@
 // =============================================================================
 // TILE SOURCES
 // =============================================================================
-// Which live keys, as src/live/scheduler.js names them, each tile reads.
+// Which live keys, as src/live/scheduler.js names them, the layout reads.
 
 import { tileKind, tileTarget } from "../model/layout.js";
+
+
+// The live key of Bing's daily picture, whose target is the site it needs.
+export const BING_KEY = "bing:https://www.bing.com/";
 
 
 // FEED KEY MAKER
@@ -16,9 +20,8 @@ export const feedKey = (url) => (url.startsWith("ics:") ? url : "rss:" + url);
 // Finds the live key of what a tile is, apart from its added sources, or "".
 export function ownKey(tile) {
   const kind = tileKind(tile), target = tileTarget(tile);
-  if (kind === "rss" || kind === "bookmarks") return `${kind}:${target}`;
-  if (kind === "weather") return target && `weather:${target}`;
-  return kind === "topsites" || kind === "recent" ? `${kind}:` : "";
+  if (kind === "rss") return `rss:${target}`;
+  return kind === "weather" && target ? `weather:${target}` : "";
 }
 
 
@@ -32,7 +35,9 @@ export function liveKeys(tile) {
 
 
 // LAYOUT KEY COLLECTOR
-// Collects the live keys of every tile in a layout.
+// Collects the live keys of a layout's tiles, automatic groups and background.
 export function layoutKeys(layout) {
-  return new Set(layout.groups.flatMap((group) => group.tiles.flatMap(liveKeys)));
+  const keys = layout.groups.flatMap((group) => [group.source, ...group.tiles.flatMap(liveKeys)]);
+  if (layout.backgroundPicture === "bing:" && layout.background !== "flat") keys.push(BING_KEY);
+  return new Set(keys.filter(Boolean));
 }

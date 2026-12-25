@@ -7,7 +7,8 @@
 import {
   arrangeTiles, endRow, inReadingOrder, lineGroups, reflowTiles, SPANS, stackGroups,
 } from "./arrange.js";
-import { newGroup } from "./layout.js";
+import { isKept, newGroup, newTile, SIZE, tileKind, tileTarget } from "./layout.js";
+import { webUrl } from "./links.js";
 
 
 // TILE FINDER
@@ -22,6 +23,7 @@ export function findTile(layout, key) {
 // Settles every group after an edit: while Vertical, gives each tile a cell and
 // keeps the order the cells read in, which Horizontal goes by.
 export function settle(layout) {
+  for (const group of layout.groups) if (group.source) freeAutomatic(group);
   if (layout.scroll !== "vertical") return;
   for (const group of layout.groups) {
     group.tiles = inReadingOrder(arrangeTiles(group.tiles, layout.cells));
@@ -38,11 +40,12 @@ function clearCells(group) {
 
 // TILE ADDER
 // Adds a tile below the others in the group with `groupKey`, or in the first
-// group on screen.
+// group on screen that is not automatic.
 export function addTile(layout, tile, groupKey) {
-  if (!layout.groups.length) layout.groups.push(newGroup());
-  const group = layout.groups.find((g) => g.key === groupKey) ?? lineGroups(layout.groups)[0];
-  if (layout.scroll === "vertical") Object.assign(tile, { row: endRow(group.tiles), col: 0 });
+  let group = layout.groups.find((g) => g.key === groupKey) ?? lineGroups(layout.groups).find((g) => !g.source);
+  if (!group) layout.groups.push(group = newGroup());
+  const pinned = group.tiles.filter((other) => !other.auto);
+  if (layout.scroll === "vertical") Object.assign(tile, { row: endRow(pinned), col: 0 });
   group.tiles.push(tile);
 }
 
@@ -50,8 +53,19 @@ export function addTile(layout, tile, groupKey) {
 // TILE REMOVER
 // Removes a tile, and its group when that leaves it empty.
 export function removeTile(layout, key) {
-  for (const group of layout.groups) group.tiles = group.tiles.filter((t) => t.key !== key);
-  layout.groups = layout.groups.filter((g) => g.tiles.length);
+  const { group, tile } = findTile(layout, key);
+  if (!group) return;
+  group.tiles = group.tiles.filter((t) => t !== tile);
+  hideSite(group, tile);
+  dropEmptyGroups(layout);
+}
+
+
+// SITE HIDER
+// Hides the site of a tile that has left an automatic group, which would
+// otherwise add it again.
+function hideSite(group, tile) {
+  if (group.source && tileKind(tile) === "url") group.hidden = [...new Set([...group.hidden, tileTarget(tile)])];
 }
 
 
@@ -60,6 +74,7 @@ export function removeTile(layout, key) {
 export function resizeTile(layout, key, size) {
   const { group, tile } = findTile(layout, key);
   tile.size = size;
+  pinTile(tile);
   if (layout.scroll !== "vertical") return;
   group.tiles = arrangeTiles(group.tiles, layout.cells, { anchor: group.tiles.indexOf(tile) });
 }
@@ -76,11 +91,14 @@ export function resizeTile(layout, key, size) {
 export function moveTile(layout, key, groupKey, spot = {}) {
   const { group: from, tile } = findTile(layout, key);
   from.tiles = from.tiles.filter((t) => t !== tile);
+  if (from.key !== groupKey) hideSite(from, tile);
+  pinTile(tile);
   let to = layout.groups.find((g) => g.key === groupKey);
   if (!to) {
     to = newGroup([], spot.column ?? Math.max(...layout.groups.map((g) => g.column)));
     layout.groups.push(to);
   }
+  if (to.source) freeAutomatic(to);
   if (layout.scroll === "vertical") {
     Object.assign(tile, { row: spot.row ?? 0, col: spot.col ?? 0 });
     to.tiles.push(tile);
@@ -89,6 +107,7 @@ export function moveTile(layout, key, groupKey, spot = {}) {
     });
   } else {
     to.tiles.splice(spot.index ?? to.tiles.length, 0, tile);
+    if (to.source) freeAutomatic(to);
     clearCells(to);
     if (from !== to) tile.row = tile.col = -1;
   }
@@ -97,9 +116,16 @@ export function moveTile(layout, key, groupKey, spot = {}) {
 
 
 // EMPTY GROUP DROPPER
-// Drops the groups that an edit left without tiles.
+// Drops the groups that an edit left without tiles, apart from automatic ones.
 export function dropEmptyGroups(layout) {
-  layout.groups = layout.groups.filter((g) => g.tiles.length);
+  layout.groups = layout.groups.filter(isKept);
+}
+
+
+// GROUP REMOVER
+// Removes a group with everything in it.
+export function removeGroup(layout, key) {
+  layout.groups = layout.groups.filter((g) => g.key !== key);
 }
 
 
@@ -191,4 +217,66 @@ export function shiftGroup(layout, key, direction, shown) {
   if (back) moveGroup(layout, key, next.key, next.column);
   else moveGroup(layout, key, row[at + 2]?.key ?? null, next.column);
   return true;
+}
+
+
+
+// =============================================================================
+// AUTOMATIC GROUPS
+// =============================================================================
+// Groups that fill themselves from one of the browser's lists. Any change to a
+// tile that came that way pins it.
+
+
+// THE GROUP FILLER
+// Fills an automatic group from its source's live entry, after its pinned tiles
+// and without the sites removed from it; with nothing to show, a notice tile
+// says why.
+export function fillGroup(group, { data, reason }) {
+  const pinned = group.tiles.filter((tile) => !tile.auto);
+  const old = new Map(group.tiles.filter((tile) => tile.auto).map((tile) => [tile.id, tile]));
+  const taken = new Set([...pinned.map((tile) => tile.id), ...group.hidden.map((url) => "url:" + url)]);
+  const found = [];
+  // Makes a tile, or keeps the one there was so it stays put on the page.
+  const add = (id, make, options) => found.push(Object.assign(old.get(id) ?? make(), { auto: true, size: group.size, ...options }));
+  for (const { title, url, color = "", session = null } of data?.items ?? []) {
+    const id = "url:" + webUrl(url);
+    if (id === "url:" || taken.has(id)) continue;
+    if (found.length === group.count) break;
+    taken.add(id);
+    add(id, () => newTile(id), { siteName: title, siteColor: color, session });
+  }
+  const notice = reason === "permission" ? "allow" : reason ? "gone" : data && !found.length && !pinned.length ? "empty" : "";
+  if (notice) add("notice:" + notice, () => ({ ...newTile("clock:"), id: "notice:" + notice }), { size: SIZE.wide });
+  group.tiles = [...pinned, ...found];
+}
+
+
+// AUTOMATIC TILE FREER
+// Frees an automatic group's own tiles to flow around the pinned ones, which
+// come first.
+function freeAutomatic(group) {
+  const auto = group.tiles.filter((tile) => tile.auto);
+  for (const tile of auto) tile.row = tile.col = -1;
+  group.tiles = [...group.tiles.filter((tile) => !tile.auto), ...auto];
+}
+
+
+// TILE PINNER
+// Pins a tile that came by itself, so that it is saved and stays.
+export function pinTile(tile) {
+  tile.auto = false;
+  tile.session = null;
+}
+
+
+// GROUP SOURCE SETTER
+// Sets what fills a group; "" keeps the tiles it shows now by pinning them.
+export function setSource(group, source) {
+  if (!source) {
+    group.tiles = group.tiles.filter((tile) => tileKind(tile) !== "notice");
+    group.tiles.forEach(pinTile);
+  }
+  if (source !== group.source) group.hidden = [];
+  group.source = source;
 }

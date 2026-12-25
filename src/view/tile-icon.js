@@ -1,7 +1,8 @@
 // =============================================================================
 // TILE ICON
 // =============================================================================
-// Finds the picture or drawing that stands for a tile, and the tile's name.
+// Finds the picture or drawing that stands for a tile, and the names of tiles
+// and groups.
 
 import { faviconUrl } from "../live/browser.js";
 import { zoneCity } from "../live/clock.js";
@@ -16,10 +17,8 @@ import { el } from "./dom.js";
 import { icon } from "./icons.js";
 import { iconLook } from "./look.js";
 
-const DRAWN = {
-  calendar: "calendar", weather: "partlyDay", clock: "clock", bookmarks: "folder",
-  topsites: "star", recent: "history",
-};
+const DRAWN = { calendar: "calendar", weather: "partlyDay", clock: "clock" };
+const GROUP_ICONS = { topsites: "star", bookmarks: "folder", recent: "history" };
 
 const browserIcons = new Map();
 const iconPixels = new Map();
@@ -29,19 +28,35 @@ const iconPixels = new Map();
 // Finds the name a tile has when its Name is left blank.
 export function ownName(tile) {
   const kind = tileKind(tile), target = tileTarget(tile);
-  const found = liveEntry(ownKey(tile)).data?.title;
-  if (kind === "url") return tile.siteName || siteFallbackName(target);
+  const found = kind === "rss" && liveEntry(ownKey(tile)).data?.title;
+  if (kind === "url") {
+    const name = tile.siteName || siteFallbackName(target);
+    return tile.session?.tabs > 1 ? t("windowOfTabs", name, tile.session.tabs - 1) : name;
+  }
   if (kind === "rss") return found || tile.siteName || siteFallbackName(target);
   if (kind === "weather") return tile.place || t("kind_weather");
   if (kind === "clock") return target ? zoneCity(target) : t("localTime");
-  if (kind === "bookmarks") return found || t("bookmarks");
-  return t("kind_" + kind);
+  // A notice's only name is the text on its face.
+  return kind === "notice" ? "" : t("kind_" + kind);
 }
 
 
 // TILE NAMER
 // Names a tile as it shows on screen.
 export const tileName = (tile) => tile.label || ownName(tile);
+
+
+// GROUP NAMER
+// Names a group as it shows on screen: by its name, or by what fills it.
+export function groupName({ name, source }) {
+  const kind = source.split(":", 1)[0];
+  return name || (kind === "bookmarks" && liveEntry(source).data?.title) || (kind ? t("kind_" + kind) : "");
+}
+
+
+// GROUP ICON FINDER
+// Finds the name of the icon for what fills a group, "" when nothing does.
+export const groupIcon = ({ source }) => GROUP_ICONS[source.split(":", 1)[0]] ?? "";
 
 
 // THE TILE ICON MAKER

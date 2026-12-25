@@ -3,10 +3,11 @@
 // =============================================================================
 // Renames a group in place.
 
-import { edit } from "../state.js";
+import { edit, getLayout } from "../state.js";
 import { t } from "../text.js";
 import { el } from "./dom.js";
 import { groupView } from "./surface.js";
+import { groupName } from "./tile-icon.js";
 
 
 // GROUP RENAMER
@@ -15,7 +16,8 @@ import { groupView } from "./surface.js";
 export function renameGroup(key) {
   const { name } = groupView(key);
   if (name.hidden) return;
-  const old = name.classList.contains("unnamed") ? "" : name.textContent;
+  const group = getLayout().groups.find((g) => g.key === key);
+  const old = group.name;
   let done = false;
   // Puts the name back, saving what was typed when `keep` is set.
   const finish = (keep, refocus) => {
@@ -28,7 +30,7 @@ export function renameGroup(key) {
     if (refocus) name.focus({ preventScroll: true });
   };
   const input = el("input", {
-    type: "text", value: old, "aria-label": t("groupName"), placeholder: t("nameGroup"), spellcheck: "false",
+    type: "text", value: old, "aria-label": t("groupName"), placeholder: groupName(group) || t("nameGroup"), spellcheck: "false",
     onblur: () => finish(true, false),
     onkeydown: (event) => {
       event.stopPropagation();

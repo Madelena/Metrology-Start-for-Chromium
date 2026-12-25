@@ -2,7 +2,7 @@
 // BROWSER LISTS
 // =============================================================================
 // Reads bookmarks, most visited sites and recently closed tabs from the
-// browser, for their tiles and for All bookmarks.
+// browser, for automatic groups and for All bookmarks.
 
 import { hasFeature } from "./permissions.js";
 import { LiveError } from "./http.js";
@@ -27,7 +27,7 @@ export function canOpen(url) {
 
 
 // THE LIST FETCHER
-// Fetches a browser tile's list: its title, for a folder, and its items.
+// Fetches an automatic group's list: its title, for a folder, and its items.
 export async function fetchList(kind, folder) {
   if (!await hasFeature(kind)) throw new LiveError("permission");
   if (kind === "topsites") {
@@ -47,7 +47,7 @@ export async function fetchList(kind, folder) {
 
 
 // FIRST FOLDER FINDER
-// Finds the bookmarks bar, which a new folder tile shows.
+// Finds the bookmarks bar, which a new bookmarks group shows.
 async function firstFolder() {
   const [root] = await chrome.bookmarks.getTree();
   return root.children[0].id;
@@ -63,8 +63,7 @@ async function recentlyClosed() {
     return {
       title: first?.title || first?.url || "",
       url: first?.url ?? "",
-      session: tab?.sessionId ?? window.sessionId,
-      tabs: window?.tabs?.length ?? 1,
+      session: { id: tab?.sessionId ?? window.sessionId, tabs: window?.tabs?.length ?? 1 },
     };
   }).filter(({ url }) => canOpen(url) && !/^(about:|chrome:\/\/newtab)/.test(url) && url !== location.href);
 }
@@ -88,7 +87,7 @@ export async function listFolders() {
 
 
 // BROWSER WATCHER
-// Watches for changes to what the browser tiles show, calling `changed` with
+// Watches for changes to what automatic groups show, calling `changed` with
 // the kind; adds each watch once its permission is there.
 export function watchBrowser(changed) {
   const started = new Set();

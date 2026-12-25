@@ -2,7 +2,7 @@
 // TEST SITE
 // =============================================================================
 // A local web site with a page, a feed and a calendar, and the forecast that
-// stands in for Open-Meteo.
+// stands in for Open-Meteo and the picture that stands in for Bing's.
 
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -23,6 +23,14 @@ const home = () => `<!doctype html><title>Welcome | Fixture Site</title>
 const drawing = (color) => `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">
   <rect width="640" height="480" fill="${color}"/><circle cx="430" cy="150" r="90" fill="#ffd166"/>
   <path d="M0 480V330l170-140 150 130 110-90 210 170v80Z" fill="#073b4c"/></svg>`;
+
+
+// Bing's list for a day, and the picture it names.
+export const daily = { images: [{
+  startdate: "20260102", urlbase: "/th?id=OHR.Lake_EN-US123", title: "A quiet lake",
+  copyright: "Lake at dawn (\u00a9 Fixture)", copyrightlink: "https://www.bing.com/search?q=lake",
+}] };
+export const PICTURE = drawing("#118ab2");
 
 
 // FEED WRITER

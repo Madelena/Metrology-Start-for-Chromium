@@ -35,8 +35,18 @@ const TILE_CHOICES = {
 
 const FLAGS = { siteColors: true, backgroundShade: true, tileBlur: false, tileBackplate: false };
 
-// The kinds of tile, by the prefix of their id.
-const KINDS = ["url", "rss", "calendar", "weather", "clock", "bookmarks", "topsites", "recent"];
+// The kinds of tile, by the prefix of their id. A notice stands in for the
+// tiles of an automatic group that has none, and is never saved.
+const KINDS = ["url", "rss", "calendar", "weather", "clock", "notice"];
+
+// The live keys an automatic group can be filled from.
+const GROUP_SOURCE = /^(topsites:|recent:|bookmarks:\w*)$/;
+
+export const TILE_COUNTS = [4, 6, 8, 12, 16, 20];
+const DEFAULT_COUNT = 8;
+
+// The backgrounds that src/view/wallpapers.js draws, the default first.
+export const WALLPAPERS = ["ribbons", "ridges", "garden", "facets", "orbits"];
 
 let nextKey = 1;
 
@@ -77,6 +87,15 @@ function cleanText(value, max = 200) {
 function cleanPicture(value) {
   const text = cleanText(value, 4000);
   return /^image:[\w-]+$/.test(text) ? text : webUrl(/^https?:/i.test(text) ? text : "");
+}
+
+
+// BACKGROUND PICTURE CLEANER
+// Cleans the background picture: "wallpaper:" and a name, "bing:" for its daily
+// picture, or a picture's address.
+function cleanBackground(value) {
+  const known = ["bing:", ...WALLPAPERS.map((name) => "wallpaper:" + name)];
+  return known.includes(value) ? value : cleanPicture(value);
 }
 
 
@@ -170,8 +189,7 @@ function readTileId(raw) {
     return valid ? `weather:${place.join(",")}` : "weather:";
   }
   if (kind === "clock") return `clock:${isZone(target) ? target : ""}`;
-  if (kind === "bookmarks") return `bookmarks:${target.replace(/\W/g, "")}`;
-  return kind && `${kind}:`;
+  return kind && kind !== "notice" ? `${kind}:` : "";
 }
 
 
@@ -206,6 +224,9 @@ function readTile(raw) {
   const tile = {
     key: newKey(),
     id,
+    // Set by fillGroup in src/model/edit.js, and never saved.
+    auto: false,
+    session: null,
     size: clamp(raw.size, 0, 3, SIZE.medium),
     row: clamp(raw.row, -1, 9999, -1),
     col: clamp(raw.col, -1, 7, -1),
@@ -270,9 +291,50 @@ function writeTile(tile) {
 
 
 // GROUP MAKER
-// Makes a group; a group left empty is dropped when the layout is saved.
-export function newGroup(tiles = [], column = 0, name = "") {
-  return { key: newKey(), name, column, tiles };
+// Makes a group.
+// opts:
+// - `source`: the live key that fills it with tiles, default "" for none
+// - `count`, `size`: how many tiles that adds at most, and their size
+// - `hidden`: the URLs of those someone has removed
+export function newGroup(tiles = [], column = 0, name = "", opts = {}) {
+  return { key: newKey(), name, column, tiles, source: "", count: DEFAULT_COUNT, size: SIZE.medium, hidden: [], ...opts };
+}
+
+
+// GROUP READER
+// Reads a saved group; the tiles that once listed most visited sites, bookmarks
+// or closed tabs each become an automatic group after it.
+function readGroup(raw) {
+  const saved = Array.isArray(raw?.tiles) ? raw.tiles : [];
+  const lists = saved.filter((tile) => GROUP_SOURCE.test(tile?.id));
+  const tiles = saved.filter((tile) => !lists.includes(tile)).map(readTile).filter(Boolean);
+  const column = clamp(raw?.column, 0, 5), name = cleanText(raw?.name);
+  const group = newGroup(tiles, column, name, {
+    source: GROUP_SOURCE.test(raw?.source) ? raw.source : "",
+    count: TILE_COUNTS.includes(raw?.count) ? raw.count : DEFAULT_COUNT,
+    size: clamp(raw?.size, 0, 3, SIZE.medium),
+    hidden: (Array.isArray(raw?.hidden) ? raw.hidden : []).map(webUrl).filter(Boolean),
+  });
+  const alone = saved.length === 1 ? name : "";
+  const groups = lists.map((tile) => newGroup([], column, cleanText(tile.label) || alone, { source: tile.id }));
+  return { groups: [group, ...groups].filter(isKept), skipped: saved.length - lists.length - tiles.length };
+}
+
+
+// GROUP KEEPER
+// Tells whether a group stays: one with tiles, or that fills itself.
+export const isKept = (group) => Boolean(group.source || group.tiles.length);
+
+
+// GROUP WRITER
+// Writes a group for layout.json, without the tiles that fill it by themselves.
+function writeGroup(group) {
+  const json = { name: group.name, column: group.column };
+  if (group.source) {
+    Object.assign(json, { source: group.source, count: group.count, size: group.size });
+    if (group.hidden.length) json.hidden = group.hidden;
+  }
+  return { ...json, tiles: group.tiles.filter((tile) => !tile.auto).map(writeTile) };
 }
 
 
@@ -281,27 +343,22 @@ export function newGroup(tiles = [], column = 0, name = "") {
 // returns the layout and how many tiles it had to skip.
 export function readLayout(raw) {
   const json = raw && typeof raw === "object" ? raw : {};
-  let skipped = 0;
-  const groups = (Array.isArray(json.groups) ? json.groups : []).map((g) => {
-    const saved = Array.isArray(g?.tiles) ? g.tiles : [];
-    const tiles = saved.map(readTile).filter(Boolean);
-    skipped += saved.length - tiles.length;
-    return newGroup(tiles, clamp(g?.column, 0, 5), cleanText(g?.name));
-  }).filter((g) => g.tiles.length);
+  const read = (Array.isArray(json.groups) ? json.groups : []).map(readGroup);
   const layout = {
     version: 1,
     columns: clamp(json.columns, 1, 6, 3),
     cells: json.cells === 8 ? 8 : 6,
     accent: hexColor(json.accent) || DEFAULT_ACCENT,
     backgroundColor: cleanColor(json.backgroundColor),
-    backgroundPicture: cleanPicture(json.backgroundPicture),
-    groups,
+    backgroundPicture: cleanBackground(json.backgroundPicture),
+    title: cleanText(json.title, 60),
+    groups: read.flatMap((found) => found.groups),
   };
   for (const [key, choices] of Object.entries(CHOICES)) layout[key] = pick(choices, json[key]);
   for (const [key, value] of Object.entries(FLAGS)) {
     layout[key] = typeof json[key] === "boolean" ? json[key] : value;
   }
-  return { layout, skipped };
+  return { layout, skipped: read.reduce((sum, found) => sum + found.skipped, 0) };
 }
 
 
@@ -312,31 +369,30 @@ export function writeLayout(layout) {
   for (const key of Object.keys(CHOICES)) json[key] = layout[key];
   json.accent = layout.accent;
   if (layout.backgroundColor !== "auto") json.backgroundColor = layout.backgroundColor;
+  if (layout.title) json.title = layout.title;
   if (layout.backgroundPicture) json.backgroundPicture = layout.backgroundPicture;
   Object.assign(json, differing(layout, FLAGS));
-  json.groups = layout.groups.filter((g) => g.tiles.length).map((g) => ({
-    name: g.name, column: g.column, tiles: g.tiles.map(writeTile),
-  }));
+  json.groups = layout.groups.filter(isKept).map(writeGroup);
   return json;
 }
 
 
 // FIRST LAYOUT MAKER
 // Makes the layout a new install starts with, which needs no network until a
-// place or feed is chosen; `names` gives its two groups' names.
-export function firstLayout(names = ["", ""]) {
+// place or feed is chosen; `name` is its first group's.
+export function firstLayout(name = "") {
   return readLayout({
+    background: "picture",
+    backgroundPicture: "wallpaper:" + WALLPAPERS[0],
     groups: [
-      { name: names[0], column: 0, tiles: [
+      { name, column: 0, tiles: [
         { id: "calendar:", size: SIZE.wide, row: 0, col: 0 },
         { id: "weather:", size: SIZE.wide, row: 2, col: 0 },
         { id: "clock:", size: SIZE.medium, row: 0, col: 4 },
       ] },
-      { name: names[1], column: 1, tiles: [
-        { id: "topsites:", size: SIZE.large, row: 0, col: 0 },
-        { id: "bookmarks:", size: SIZE.medium, row: 0, col: 4 },
-        { id: "recent:", size: SIZE.wide, row: 4, col: 0 },
-      ] },
+      { column: 1, source: "topsites:" },
+      { column: 1, source: "bookmarks:" },
+      { column: 2, source: "recent:", count: 4, size: SIZE.wide },
     ],
   }).layout;
 }

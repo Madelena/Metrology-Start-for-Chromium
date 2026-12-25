@@ -1,13 +1,13 @@
 // =============================================================================
 // ADD TILE
 // =============================================================================
-// Adds new tiles, from the menus and from All bookmarks.
+// Adds new tiles and automatic groups, from the menus and from All bookmarks.
 
-import { FEATURES, askForFeature, askToRead, canRead } from "../live/permissions.js";
+import { askForFeature, askToRead, canRead } from "../live/permissions.js";
 import { refreshKind } from "../live/scheduler.js";
 import { readSite, readSiteColor } from "../live/site.js";
 import { addTile, findTile } from "../model/edit.js";
-import { newTile, SIZE, tileKind, tileTarget } from "../model/layout.js";
+import { newGroup, newTile, SIZE, tileKind, tileTarget } from "../model/layout.js";
 import { webUrl } from "../model/links.js";
 import { edit, getLayout } from "../state.js";
 import { count, t } from "../text.js";
@@ -15,9 +15,12 @@ import { customizeTile } from "./customize-tile.js";
 import { toast } from "./dom.js";
 import { openCard, textBox } from "./settings-card.js";
 import { shownPage } from "./pages.js";
-import { focusTile } from "./surface.js";
+import { focusTile, groupView } from "./surface.js";
 
-const OTHER_SIZES = { calendar: SIZE.wide, weather: SIZE.wide, clock: SIZE.medium, bookmarks: SIZE.large, topsites: SIZE.large, recent: SIZE.wide };
+const OTHER_SIZES = { calendar: SIZE.wide, weather: SIZE.wide, clock: SIZE.medium };
+
+// Closed tabs go by their titles, which need the width.
+const GROUP_LOOKS = { recent: { count: 4, size: SIZE.wide } };
 
 
 // TILE PINNER
@@ -64,7 +67,7 @@ export async function updateSiteColors(tiles, options = () => undefined) {
 // THE SITE COLOR REFRESHER
 // Asks to read every website tile's site, then updates their colors.
 export async function refreshSiteColors() {
-  const tiles = getLayout().groups.flatMap((group) => group.tiles).filter((tile) => ["url", "rss"].includes(tileKind(tile)));
+  const tiles = getLayout().groups.flatMap((group) => group.tiles).filter((tile) => !tile.auto && ["url", "rss"].includes(tileKind(tile)));
   // Asked first, as the browser only shows its prompt straight from a click.
   await askToRead(tiles.map(siteOf));
   toast(t("readingColors"));
@@ -134,12 +137,25 @@ export function addFeedTile(group) {
 
 
 // OTHER TILE ADDER
-// Adds a tile that needs no URL, asking first for the permission or place it
-// goes by; `target` is a bookmark tile's folder.
-export async function addOtherTile(kind, group, target = "") {
-  const allowed = FEATURES[kind] && askForFeature(kind);
-  const key = pin(`${kind}:${target}`, { size: OTHER_SIZES[kind] }, group);
+// Adds a tile that needs no URL, asking for the place it goes by.
+export function addOtherTile(kind, group) {
+  const key = pin(`${kind}:`, { size: OTHER_SIZES[kind] }, group);
   if (kind === "weather") customizeTile(key);
+}
+
+
+// AUTOMATIC GROUP ADDER
+// Adds a group that fills itself, after the group `beside`, asking first for
+// the permission it needs; `target` is a bookmarks group's folder.
+export async function addAutoGroup(kind, beside, target = "") {
+  const allowed = askForFeature(kind);
+  const group = newGroup([], 0, "", { ...GROUP_LOOKS[kind], source: `${kind}:${target}` });
+  edit((layout) => {
+    const at = layout.groups.findIndex((other) => other.key === beside);
+    group.column = layout.groups[at]?.column ?? Math.max(0, ...layout.groups.map((other) => other.column));
+    layout.groups.splice(at < 0 ? layout.groups.length : at + 1, 0, group);
+  });
+  groupView(group.key)?.el.scrollIntoView({ block: "nearest", inline: "nearest" });
   if (await allowed) refreshKind(kind);
 }
 

@@ -5,7 +5,7 @@
 
 import { originPattern } from "../model/links.js";
 
-// What each browser tile and All bookmarks needs.
+// What each automatic group and All bookmarks needs.
 export const FEATURES = {
   bookmarks: ["bookmarks"],
   topsites: ["topSites"],

@@ -16,6 +16,7 @@ globalThis.applyLook = (look) => {
   root.dataset.tileStyle = look.tileStyle;
   root.dataset.scroll = look.scroll;
   root.dataset.background = look.background;
+  root.toggleAttribute("data-wallpaper", Boolean(look.wallpaper));
   root.toggleAttribute("data-shaded", look.backgroundShade);
   root.toggleAttribute("data-tile-blur", look.tileBlur);
   root.toggleAttribute("data-tile-backplate", look.tileBackplate);
@@ -29,7 +30,7 @@ globalThis.applyLook = (look) => {
 try {
   globalThis.applyLook(JSON.parse(localStorage.getItem("look")) ?? {
     theme: "automatic", tileStyle: "metro", scroll: "horizontal", accent: "#0078d4",
-    fill: "#005a9f", background: "flat", backgroundColor: "auto", backgroundShade: true,
+    fill: "#005a9f", background: "picture", wallpaper: true, backgroundColor: "auto", backgroundShade: true,
   });
 } catch {
   // Without a readable copy the page starts in the default look.

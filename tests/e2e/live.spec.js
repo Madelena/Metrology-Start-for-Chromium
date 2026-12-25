@@ -62,7 +62,7 @@ test.describe("live tiles", () => {
     await expect(start.locator("#surface")).not.toContainText("[object");
     await expect(start.locator('.tile[data-kind="calendar"] .event')).toHaveCount(3);
     await expect(start.locator('.tile[data-kind="calendar"] .busy').first()).toBeVisible();
-    await expect(start.locator('.tile[data-kind="weather"] .days > div')).toHaveCount(5);
+    await expect(start.locator('.tile[data-kind="weather"] .face').first().locator('.forecast > div')).toHaveCount(5);
     await expect(start.locator('.tile[data-kind="weather"] .hit')).toHaveAttribute("aria-label", /Springfield, 12°, Partly cloudy/);
   });
 
@@ -82,12 +82,12 @@ test.describe("live tiles", () => {
   });
 });
 
-test("the code names no host but Open-Meteo's", async () => {
+test("the code names no host but Open-Meteo's and Bing's", async () => {
   const root = new URL("../../src/", import.meta.url);
   const code = readdirSync(root, { recursive: true, withFileTypes: true }).filter((file) => file.isFile())
     .map((file) => readFileSync(`${file.parentPath}/${file.name}`, "utf8").replace(/^\s*\/\/.*$/gm, "")).join("\n");
   const hosts = [...code.matchAll(/https?:\/\/([\w.-]+\.[a-z]+)/g)].map((m) => m[1]);
   // The others are never fetched: ".invalid" can't exist, open-meteo.com is a
   // credit, and w3.org names the SVG format.
-  expect([...new Set(hosts)].sort()).toEqual(["api.open-meteo.com", "geocoding-api.open-meteo.com", "never-visited.invalid", "open-meteo.com", "www.w3.org"]);
+  expect([...new Set(hosts)].sort()).toEqual(["api.open-meteo.com", "geocoding-api.open-meteo.com", "never-visited.invalid", "open-meteo.com", "www.bing.com", "www.w3.org"]);
 });

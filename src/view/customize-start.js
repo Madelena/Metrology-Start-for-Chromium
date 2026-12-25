@@ -3,17 +3,20 @@
 // =============================================================================
 // The dialog for the look of the whole page, and for backups.
 
-import { askToRead } from "../live/permissions.js";
+import { askToRead, canRead } from "../live/permissions.js";
+import { refresh, sourceStatus } from "../live/scheduler.js";
+import { BING_KEY } from "../live/sources.js";
 import { readBackup, sitesToRead, writeBackup } from "../model/backup.js";
 import { setCells } from "../model/edit.js";
-import { firstLayout } from "../model/layout.js";
+import { firstLayout, WALLPAPERS } from "../model/layout.js";
 import { keepPicture, pictureBlob } from "../model/store.js";
 import { edit, getLayout, holdOtherTabs, setLayout } from "../state.js";
 import { count, t } from "../text.js";
 import { refreshSiteColors } from "./add-tile.js";
 import { choosePicture, colorRows } from "./customize-tile.js";
 import { el, toast } from "./dom.js";
-import { button, checkbox, colors, dropdown, openCard, toggle } from "./settings-card.js";
+import { button, checkbox, colors, dropdown, openCard, textBox, toggle } from "./settings-card.js";
+import { drawWallpaper } from "./wallpapers.js";
 
 const MAX_BACKGROUND = 20 * 1024 * 1024;
 
@@ -66,6 +69,9 @@ export function customizeStart() {
 function lookRows(rows, layout, set, leave) {
   const fluent = layout.tileStyle === "fluent";
   rows.heading(t("appearance"));
+  rows.row({ label: t("pageTitle"), note: t("pageTitleNote"), control: textBox({
+    value: layout.title, placeholder: t("start"), commit: (text) => void set("title")(text.trim().slice(0, 60)),
+  }) });
   rows.row({ label: t("tileStyle"), control: dropdown(
     [["metro", "Metro"], ["fluent", "Fluent"]], layout.tileStyle, set("tileStyle", true)) });
   if (fluent) {
@@ -82,17 +88,53 @@ function lookRows(rows, layout, set, leave) {
     [["automatic", t("automatic")], ["light", t("light")], ["dark", t("dark")]], layout.theme, set("theme")) });
   rows.row({ label: t("accentColor"), below: true, control: colors(layout.accent, set("accent", true)) });
   rows.row({ label: t("background"), control: dropdown(
-    [["flat", t("flatColor")], ["picture", t("picture")], ["acrylic", t("acrylic")]], layout.background, set("background", true)) });
+    [["flat", t("flatColor")], ["picture", t("picture")], ["acrylic", t("acrylic")]], layout.background, (value) => {
+      if (value !== "flat" && !layout.backgroundPicture) set("backgroundPicture")("wallpaper:" + WALLPAPERS[0]);
+      set("background", true)(value);
+    }) });
   if (layout.background === "flat") {
     colorRows(rows, layout.backgroundColor, t("backgroundColor"), t("matchTheme"), layout.accent, set("backgroundColor", true));
     return;
   }
-  rows.row({ label: t("backgroundPicture"), note: layout.backgroundPicture ? "" : t("noPicture"), control: [
-    button(t("choosePicture"), () => choosePicture(set("backgroundPicture", true), MAX_BACKGROUND)),
-    layout.backgroundPicture && button(t("remove"), () => set("backgroundPicture", true)("")),
-  ] });
-  if (layout.background === "picture") {
+  pictureRows(rows, layout, set);
+  if (layout.background === "picture" && !layout.backgroundPicture.startsWith("wallpaper:")) {
     rows.row({ label: t("backgroundShade"), note: t("backgroundShadeNote"), control: toggle(layout.backgroundShade, set("backgroundShade")) });
+  }
+}
+
+
+// PICTURE ROW ADDER
+// Adds the choice of where the background picture comes from, and the options
+// of that choice.
+function pictureRows(rows, layout, set) {
+  const address = layout.backgroundPicture, choose = set("backgroundPicture", true);
+  const from = address === "bing:" || address.startsWith("wallpaper:") ? address.split(":", 1)[0] : "file";
+  const chooseFile = () => choosePicture(choose, MAX_BACKGROUND);
+  // Switches to Bing's picture, asking first as the prompt needs the click.
+  const chooseBing = async () => {
+    const asked = askToRead([BING_KEY.slice(5)]);
+    choose("bing:");
+    if (await asked) await refresh(BING_KEY, true);
+  };
+  rows.row({ label: t("backgroundPicture"), control: dropdown(
+    [["wallpaper", t("wallpaper")], ["bing", t("bingDaily")], ["file", t("fromFile")]], from, (value) => {
+      if (value === "bing") chooseBing();
+      else choose(value === "file" ? "" : "wallpaper:" + WALLPAPERS[0]);
+    }) });
+  if (from === "wallpaper") {
+    rows.row({ label: t("wallpaper"), note: t("wallpaperNote"), below: true, control: el("span", { class: "wallpaper-choices" },
+      WALLPAPERS.map((name) => el("button", {
+        type: "button", class: "wallpaper-choice", value: name, title: t("wallpaper_" + name), "aria-label": t("wallpaper_" + name),
+        "aria-pressed": String(address === "wallpaper:" + name), onclick: () => choose("wallpaper:" + name),
+      }, drawWallpaper(name)))) });
+  } else if (from === "bing") {
+    const allow = button(t("allowAccess"), chooseBing);
+    canRead(BING_KEY.slice(5)).then((can) => (allow.hidden = can));
+    rows.row({ label: t("bingDaily"), status: () => sourceStatus(BING_KEY), control: allow });
+  } else {
+    rows.row({ label: t("fromFile"), note: address ? "" : t("noPicture"), control: [
+      button(t("choosePicture"), chooseFile), address && button(t("remove"), () => choose("")),
+    ] });
   }
 }
 
@@ -184,7 +226,7 @@ function resetLayout() {
     title: t("resetTitle"),
     submit: t("resetSubmit"),
     fill: (rows) => rows.row({ label: t("resetWarning"), note: t("resetWarningNote") }),
-    onSubmit: () => replaceLayout(firstLayout([t("firstGroupGlance"), t("firstGroupBrowser")])),
+    onSubmit: () => replaceLayout(firstLayout(t("firstGroupGlance"))),
   });
 }
 

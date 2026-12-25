@@ -38,19 +38,37 @@ Acrylic (`BackdropEffectFactory`) is blur 30 and saturation 1.25 under a tint: #
 
 ## Type
 
-`StyleText`. Segoe UI Variable, then Segoe UI, then the system font.
+Segoe UI Variable, then Segoe UI, then the system font. The sizes are in `styles/type.css`: tile text and headings from `StyleText`, and the rest from Windows' [tile text styles](https://learn.microsoft.com/en-us/windows/uwp/launch-resume/create-adaptive-tiles), whose largest number is 46.
 
 | | Size and weight |
 | --- | --- |
-| Tile name | 12, 400 |
+| Title | 32, 300 |
+| Tile name, live text | 12, 400, at 70% when secondary |
 | Group name | 14, 400 |
 | Live heading | 15, 600 |
 | Live heading on Large | 18, 400 |
-| Live text | 12, 400, at 60% when secondary |
+| Time on Medium, date on Small | 24, 300 |
+| Temperature, date | 34, 300 |
+| Date and time on Wide and Large | 46, 300 |
 
 The name sits in a 24px row, 4px above the bottom edge, with 8px at the sides (`AddBranding`). Icons are 24 on Small, 40 on Medium and Wide, 72 on Large.
 
 Glass icons follow `GlazePixels`: white, with brightness as the opacity. New here: on light tiles they are dark instead, and an icon that would blend into its tile, or vanish as glass, shows as a plain shape. A site's own tile color is also new.
+
+## Weather tile
+
+After the tile of Microsoft's Weather app, as shown in Microsoft's [tile documentation](https://learn.microsoft.com/en-us/windows/uwp/launch-resume/create-adaptive-tiles): white text and yellow suns over a sky that goes with the weather, and the place along the bottom.
+
+| | Faces |
+| --- | --- |
+| Small | Icon and temperature |
+| Medium | Condition, temperature, high over low. Then 3 hours |
+| Wide | The same. Then 5 hours, then 5 days |
+| Large | The same with 5 days under it. Then with 5 hours |
+
+## Wallpaper
+
+Layers move 1/3, 2/3 and all of the way, which is 35% of how far the tiles scroll, up to 16% of the window.
 
 ## Motion
 

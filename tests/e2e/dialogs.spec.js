@@ -98,8 +98,8 @@ test("the weather tile finds a place", async ({ start }) => {
   await start.getByRole("button", { name: /Missouri/ }).click();
   await start.getByRole("combobox", { name: "Units" }).selectOption("celsius");
   await start.getByRole("button", { name: "OK", exact: true }).click();
-  await expect(start.locator('.tile[data-kind="weather"] .current .big')).toHaveText("12\u00b0");
-  await expect(start.locator('.tile[data-kind="weather"] .name')).toHaveText("Springfield");
+  await expect(start.locator('.tile[data-kind="weather"] .now .big').first()).toHaveText("12\u00b0");
+  await expect(start.locator('.tile[data-kind="weather"] .name').first()).toHaveText("Springfield");
 });
 
 test("tile style, theme and scroll direction switch live and stay", async ({ start }) => {

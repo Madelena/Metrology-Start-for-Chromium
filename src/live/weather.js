@@ -12,6 +12,11 @@ const PLACES = "https://geocoding-api.open-meteo.com/v1/search";
 // The countries that measure weather in Fahrenheit.
 const FAHRENHEIT = ["US", "BS", "BZ", "KY", "PW", "FM", "MH", "LR", "PR", "GU", "VI", "AS", "MP"];
 
+// Each icon's sky, in styles/tiles.css, by day and at night.
+const SKIES = {
+  sunny: "clear", night: "night", partlyDay: "fair", partlyNight: "dim", cloudy: "dull", fog: "dull", snow: "snow",
+};
+
 // Each WMO weather code's icon, in src/view/icons.js, and its text.
 const CONDITIONS = {
   0: ["clear", "weatherClear"],
@@ -52,6 +57,14 @@ export function condition(code, isDay = true) {
   if (name === "clear") return { icon: isDay ? "sunny" : "night", text };
   if (name === "partly") return { icon: isDay ? "partlyDay" : "partlyNight", text };
   return { icon: name, text };
+}
+
+
+// SKY FINDER
+// Finds the sky that goes with a condition's icon.
+export function skyOf(icon, isDay) {
+  const sky = SKIES[icon] ?? "wet";
+  return isDay || sky === "night" ? sky : "dim";
 }
 
 

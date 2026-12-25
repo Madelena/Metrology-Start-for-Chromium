@@ -4,11 +4,13 @@ Live tiles for the new tab page, in Metro or Fluent, with no ads and no tracking
 
 ## Features
 
-- **Two tile styles:** Metro or Fluent, in light or dark, with an accent color and a flat, picture or acrylic background.
+- **Two tile styles:** Metro or Fluent, in light or dark, with an accent color, a flat, picture or acrylic background, and your own title in place of Start.
 - **Website colors:** tiles take the color of the site they open, or the accent color.
 - **Two icon styles:** Color, or Glass for white see-through icons.
 - **Two layouts:** sideways, as in Windows 8, or downward in group columns, as in Metrology Start.
-- **Live tiles:** websites with their own feeds, RSS and Atom, calendars from ICS links, weather, world clocks, bookmark folders, most visited sites and recently closed tabs.
+- **Live tiles:** websites with their own feeds, RSS and Atom, calendars from ICS links, weather and world clocks.
+- **Automatic groups:** fill themselves with your most visited sites, a bookmark folder or recently closed tabs. Pin tiles to them, or remove the ones you don't want.
+- **Wallpapers:** five that take the accent color and move as you scroll, as in Windows 8, or Bing's daily wallpaper, or your own picture.
 - **All bookmarks:** scroll on past the end of the tiles, or select the arrow at the bottom left.
 - **Search box:** finds tiles and bookmarks, or searches the web with the browser's own search engine.
 - **Backup:** export and import everything as one file, including layouts from Metrology Start for Windows.
@@ -23,6 +25,10 @@ Needs Chrome, Edge or another Chromium browser, version 126 or later.
 3. Select **Load unpacked** and choose the folder.
 
 There is nothing to build.
+
+## Text sizes
+
+Every text size on the start page is in [styles/type.css](styles/type.css). `--text-scale` at the top changes them all at once. Reload the new tab page to see it.
 
 ## Keyboard
 
@@ -45,6 +51,7 @@ Nothing is collected, and a new install makes no network requests. After that it
 - **Sites you add,** for their name, icon, feeds and calendars. The browser asks you first. Requests carry no cookies.
 - **Wherever a feed keeps its pictures,** while a tile shows them.
 - **[Open-Meteo](https://open-meteo.com/),** if you choose a place for a weather tile. The position sent is rounded to about 1 km.
+- **[Bing](https://www.bing.com/),** if you choose Bing daily wallpaper. The browser asks you first. The request carries your browser's language, and no cookies.
 
 Bookmarks, most visited sites and recently closed tabs each ask for permission when first used, and stay on your computer. Only the host of a calendar link is ever shown, and backups leave those links out unless you include them.
 
@@ -52,5 +59,6 @@ Bookmarks, most visited sites and recently closed tabs each ask for permission w
 
 - [New metroTab](https://github.com/patrickHD/newMetroTab-Revival), the abandoned extension this one was inspired by. None of its code is used here, and [the audit](docs/legacy-audit.md) says why.
 - Weather data by [Open-Meteo.com](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Bing daily wallpaper pictures belong to the people named at the bottom of the page, and Bing allows them as wallpaper only. The five wallpapers that come with the extension are its own.
 
 Licensed under the [MIT license](LICENSE).

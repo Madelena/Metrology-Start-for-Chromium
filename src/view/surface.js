@@ -9,6 +9,7 @@ import { tileKind } from "../model/layout.js";
 import { t } from "../text.js";
 import { el, unit } from "./dom.js";
 import { icon } from "./icons.js";
+import { groupIcon, groupName } from "./tile-icon.js";
 import { TileView } from "./tile.js";
 
 // Design pixels, as in docs/design-spec.md; the CSS has the same in
@@ -29,7 +30,9 @@ let current = "";
 export function mountSurface(root) {
   surface = root;
   new ResizeObserver(() => {
-    if (shownLayout && shape !== shapeOf(shownLayout)) renderSurface(shownLayout);
+    if (!shownLayout) return;
+    if (shape !== shapeOf(shownLayout)) renderSurface(shownLayout);
+    else measureRange(shownLayout.scroll === "vertical");
   }).observe(root);
   startMinutes();
 }
@@ -119,6 +122,15 @@ export function renderSurface(layout, { hold } = {}) {
     (focused.querySelector(".hit") ?? focused).focus({ preventScroll: true });
   }
   setCurrent(tiles.has(current) ? current : tileOrder()[0]);
+  measureRange(vertical);
+}
+
+
+// SCROLL RANGE MEASURER
+// Measures how far the tiles can scroll, for the wallpaper to move less.
+function measureRange(vertical) {
+  const range = vertical ? surface.scrollHeight - surface.clientHeight : surface.scrollWidth - surface.clientWidth;
+  document.documentElement.style.setProperty("--pan-range", `${range}px`);
 }
 
 
@@ -151,20 +163,26 @@ function renderGroup(group, layout, least = {}) {
   let view = groups.get(group.key);
   if (!view) {
     const name = el("button", { type: "button", class: "group-name", tabindex: "-1" });
+    const mark = el("span", { class: "mark" });
     const grip = el("span", { class: "grip", title: t("dragGroup") }, icon("grip"));
     const box = el("div", { class: "group-tiles" });
-    view = { name, box, el: el("section", { class: "group", role: "group", "data-key": group.key },
-      el("header", { class: "group-header" }, name, grip), box) };
+    view = { name, mark, box, el: el("section", { class: "group", role: "group", "data-key": group.key },
+      el("header", { class: "group-header" }, mark, name, grip), box) };
     groups.set(group.key, view);
   }
-  view.el.setAttribute("aria-label", group.name || t("unnamedGroup"));
-  view.name.textContent = group.name || t("nameGroup");
-  view.name.classList.toggle("unnamed", !group.name);
+  const name = groupName(group), sign = groupIcon(group);
+  view.el.setAttribute("aria-label", name || t("unnamedGroup"));
+  view.name.textContent = name || t("nameGroup");
+  view.name.classList.toggle("unnamed", !name);
+  view.mark.hidden = !sign;
+  view.mark.title = sign && t("automaticGroup");
+  view.mark.replaceChildren(...(sign ? [icon(sign)] : []));
 
   const packed = layout.scroll === "vertical" ? null : packColumns(group.tiles, rowsShown());
   const spots = packed?.spots ?? group.tiles;
   const cols = packed ? Math.max(packed.cols, 4) : layout.cells;
-  const rows = rowCount(group.tiles.map((tile, i) => ({ size: tile.size, row: spots[i].row })));
+  // An automatic group keeps its place while its source is being read.
+  const rows = Math.max(2, rowCount(group.tiles.map((tile, i) => ({ size: tile.size, row: spots[i].row }))));
   view.box.style.setProperty("--group-cols", Math.max(cols, least.cols ?? 0));
   view.box.style.setProperty("--group-rows", Math.max(rows, least.rows ?? 0));
   group.tiles.forEach((tile, i) => {

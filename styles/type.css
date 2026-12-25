@@ -1,0 +1,28 @@
+/* =============================================================================
+   TEXT SIZES
+   =============================================================================
+   Every text size on the start page: change them here and nowhere else. */
+
+
+/* SCALE
+   Makes all of it larger or smaller at once: 1.1 is a tenth larger. */
+:root, .preview-tile { --text-scale: 1; }
+
+
+/* SIZES
+   In design pixels, which show at 1.25 times on a large window. Metrology
+   Start's own sizes, and Windows' tile text styles for the rest. Set again on a
+   dialog's preview, which has a --u of its own. */
+:root, .preview-tile {
+  --type: calc(var(--u) * var(--text-scale));
+
+  --size-page-title: calc(32 * var(--type));    /* "Start" */
+  --size-group: calc(14 * var(--type));         /* group names */
+  --size-tiny: calc(9 * var(--type));           /* headlines on Small tiles */
+  --size-caption: calc(12 * var(--type));       /* tile names, live text */
+  --size-heading: calc(15 * var(--type));       /* headlines, the weekday */
+  --size-heading-large: calc(18 * var(--type)); /* headlines on Large tiles */
+  --size-title: calc(24 * var(--type));         /* the time and date where narrow */
+  --size-number: calc(34 * var(--type));        /* the temperature, date and time */
+  --size-number-large: calc(46 * var(--type));  /* the same where there is room */
+}

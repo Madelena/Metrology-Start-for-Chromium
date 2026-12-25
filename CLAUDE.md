@@ -17,8 +17,9 @@ A Manifest V3 new tab page: plain ES modules and CSS, no framework, no runtime d
 ## Rules
 
 - **No name at the top level may start with `_`,** except `_locales`, or the browser refuses to load the folder.
-- **Nothing remote without a reason:** the only hosts named in the code are Open-Meteo's two, and a test checks it. Any other site is one the user added.
+- **Nothing remote without a reason:** the only hosts named in the code are Open-Meteo's two and Bing's, and a test checks it. Any other site is one the user added.
 - **Ask late:** request a permission from the click that needs it, before any `await`, or the browser refuses. New permissions go in `optional_permissions`.
+- **Text sizes:** only in `styles/type.css`, as `--size-*`.
 - **Never `innerHTML`:** build elements with `el()` in `src/view/dom.js`, as titles come from feeds and pages.
 - **Interface text:** only in `_locales/en/messages.json`, through `t()`. Sentence case, US spelling, "..." when it opens a dialog, "Select" rather than "click". A test finds missing and unused text.
 - **Calendar links are secrets:** show only their host, and never log them.

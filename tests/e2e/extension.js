@@ -8,7 +8,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { forecast, places, startSite } from "./site.js";
+import { daily, forecast, PICTURE, places, startSite } from "./site.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const PARTS = ["manifest.json", "start.html", "src", "styles", "icons", "_locales"];
@@ -24,7 +24,7 @@ async function copyExtension(granted) {
     const file = join(folder, "manifest.json");
     const manifest = JSON.parse(await readFile(file, "utf8"));
     manifest.permissions.push(...manifest.optional_permissions);
-    manifest.host_permissions = ["http://127.0.0.1/*"];
+    manifest.host_permissions = ["http://127.0.0.1/*", "https://www.bing.com/*"];
     delete manifest.optional_permissions;
     await writeFile(file, JSON.stringify(manifest));
   }
@@ -71,6 +71,10 @@ export const test = base.extend({
       const headers = { "access-control-allow-origin": "*" };
       if (hostname === "api.open-meteo.com") return route.fulfill({ json: forecast(), headers });
       if (hostname === "geocoding-api.open-meteo.com") return route.fulfill({ json: places, headers });
+      if (hostname === "www.bing.com") {
+        return route.request().url().includes("HPImageArchive") ? route.fulfill({ json: daily })
+          : route.fulfill({ body: PICTURE, contentType: "image/svg+xml" });
+      }
       return route.abort();
     });
     await use(browser);

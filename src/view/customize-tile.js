@@ -4,13 +4,12 @@
 // The dialog with every option of one tile. Edits show at once, and Cancel puts
 // the tile back.
 
-import { listFolders } from "../live/browser.js";
-import { FEATURES, askForFeature, askToRead } from "../live/permissions.js";
-import { liveEntry, refresh, refreshKind, sourceStatus } from "../live/scheduler.js";
+import { askToRead } from "../live/permissions.js";
+import { liveEntry, refresh, sourceStatus } from "../live/scheduler.js";
 import { feedKey, liveKeys, ownKey } from "../live/sources.js";
 import { findPlaces } from "../live/weather.js";
 import { hexColor } from "../model/color.js";
-import { findTile, resizeTile } from "../model/edit.js";
+import { findTile, pinTile, resizeTile } from "../model/edit.js";
 import { newShade, newTile, SHADE_EFFECTS, SIZE_NAMES, tileKind, tileTarget } from "../model/layout.js";
 import { calendarUrl, hostOf, webUrl } from "../model/links.js";
 import { keepPicture } from "../model/store.js";
@@ -78,7 +77,11 @@ function showPreview() {
 // Changes the tile with `change`, and rebuilds the rows when `refill` is set
 // because the change decides which there are.
 function alter(change, refill = false) {
-  edit((layout) => change(findTile(layout, open.key).tile, layout), PREVIEW);
+  edit((layout) => {
+    const { tile } = findTile(layout, open.key);
+    pinTile(tile);
+    change(tile, layout);
+  }, PREVIEW);
   showPreview();
   if (refill) open.card.refill();
 }
@@ -278,8 +281,7 @@ function contentRows(rows, tile) {
   rows.row({ label: t("showLive"), control: toggle(tile.live, set("live", true)) });
   if (!tile.live) return;
   if (kind === "weather") weatherRows(rows, tile);
-  if (FEATURES[kind]) listRows(rows, tile, kind);
-  if (kind === "weather" || FEATURES[kind]) return;
+  if (kind === "weather") return;
   rows.row({ label: t("iconBetween"), control: dropdown(
     [["auto", t("automatic")], ["always", t("always")], ["never", t("never")]], tile.iconFace, set("iconFace")) });
   if (kind === "rss") {
@@ -418,28 +420,4 @@ function zoneRow(rows, tile) {
   const zones = Intl.supportedValuesOf("timeZone").map((zone) => [zone, zone.replaceAll("_", " ")]);
   rows.row({ label: t("timeZone"), control: dropdown([["", t("localTime")], ...zones], tileTarget(tile),
     (zone) => alter((found) => (found.id = "clock:" + zone), true)) });
-}
-
-
-// LIST ROW ADDER
-// Adds a browser tile's permission or, for bookmarks, its folder.
-function listRows(rows, tile, kind) {
-  if (liveEntry(ownKey(tile)).reason === "permission") {
-    rows.row({ label: t("kind_" + kind), note: t("statusPermission"), control: button(t("allowAccess"), async () => {
-      if (!await askForFeature(kind)) return;
-      refreshKind(kind);
-      setTimeout(() => open?.card.refill(), 300);
-    }) });
-    return;
-  }
-  if (kind !== "bookmarks") return;
-  const choice = dropdown([["", t("bookmarksBar")]], "", (id) => alter((found) => (found.id = "bookmarks:" + id), true));
-  rows.row({ label: t("folder"), control: choice });
-  listFolders().then((folders) => {
-    // The first folder is the bookmarks bar, which the tile shows by default.
-    choice.replaceChildren(...folders.map(({ id, path }, i) => {
-      const value = i ? id : "";
-      return el("option", { value, text: path.join(" / "), selected: value === tileTarget(tile) });
-    }));
-  }, () => {});
 }

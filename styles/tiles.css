@@ -19,7 +19,7 @@
   border: 0;
   border-radius: var(--radius);
   background: none;
-  font-size: calc(14 * var(--u));
+  font-size: var(--size-group);
   text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -85,11 +85,11 @@
 
 
 /* FACES */
-.face { position: absolute; inset: 0; backface-visibility: hidden; padding: calc(6 * var(--u)) calc(8 * var(--u)) calc(30 * var(--u)); font-size: calc(12 * var(--u)); line-height: 1.33; }
+.face { position: absolute; inset: 0; backface-visibility: hidden; padding: calc(6 * var(--u)) calc(8 * var(--u)) calc(30 * var(--u)); font-size: var(--size-caption); line-height: 1.33; }
 .faces { perspective: 300cqh; }
 .face.pictured { color: #fff; }
-.face h3 { font-size: calc(15 * var(--u)); font-weight: 600; line-height: 1.3; }
-[data-size="large"] .face h3 { font-size: calc(18 * var(--u)); font-weight: 400; }
+.face h3 { font-size: var(--size-heading); font-weight: 600; line-height: 1.3; }
+[data-size="large"] .face h3 { font-size: var(--size-heading-large); font-weight: 400; }
 .face p, .quiet { opacity: .7; }
 .face h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 3); overflow: hidden; overflow-wrap: anywhere; }
 /* As one column, a line or event that does not fit whole goes on to a second
@@ -97,7 +97,7 @@
 .face .text { position: relative; height: 100%; overflow: hidden; columns: 1; column-fill: auto; }
 .face .event { break-inside: avoid; }
 [data-size="small"] .face { padding: calc(4 * var(--u)); }
-[data-size="small"] .face h3 { font-size: calc(9 * var(--u)); }
+[data-size="small"] .face h3 { font-size: var(--size-tiny); }
 
 .branding {
   position: absolute;
@@ -152,75 +152,78 @@
 
 
 /* CALENDAR */
-.big { font-size: calc(40 * var(--u)); font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+.big { font-size: var(--size-number); font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
 .date { display: flex; flex-direction: column; justify-content: center; }
-[data-size="medium"] .date .big { font-size: calc(32 * var(--u)); }
 .date .weekday, .date .month { display: block; }
 .date .month { opacity: .7; }
 [data-size="wide"] .date { flex-direction: row; align-items: center; justify-content: flex-start; gap: calc(16 * var(--u)); padding-bottom: calc(24 * var(--u)); padding-left: calc(16 * var(--u)); }
-[data-size="wide"] .date .big { font-size: calc(56 * var(--u)); }
-[data-size="wide"] .date .weekday { font-size: calc(18 * var(--u)); }
+[data-size="wide"] .date .big { font-size: var(--size-number-large); }
+[data-size="wide"] .date .weekday { font-size: var(--size-heading); }
 [data-size="small"] :is(.date, .clock, .weather) { align-items: center; justify-content: center; }
-[data-size="small"] .date .big { font-size: calc(24 * var(--u)); }
+[data-size="small"] .date .big { font-size: var(--size-title); }
 .event + .event { margin-top: calc(8 * var(--u)); }
 .event p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-[data-size="large"] .event h3 { font-size: calc(14 * var(--u)); font-weight: 600; }
-.month-grid { display: grid; grid-template-columns: repeat(7, 1fr); margin: calc(2 * var(--u)) 0 calc(6 * var(--u)); font-size: calc(11 * var(--u)); text-align: center; font-variant-numeric: tabular-nums; }
+[data-size="large"] .event h3 { font-size: var(--size-heading); font-weight: 600; }
+.month-grid { display: grid; grid-template-columns: repeat(7, 1fr); margin: calc(2 * var(--u)) 0 calc(6 * var(--u)); text-align: center; font-variant-numeric: tabular-nums; }
 .month-grid > * { position: relative; height: calc(16 * var(--u)); line-height: calc(16 * var(--u)); font-weight: 400; }
 .month-grid b { opacity: .6; }
 .month-grid .today { background: var(--today); color: var(--today-text); border-radius: var(--radius); font-weight: 600; }
 .month-grid .busy::after { content: ""; position: absolute; left: 50%; bottom: 0; width: calc(8 * var(--u)); height: 2px; translate: -50% 0; background: currentColor; }
 .face.month { display: flex; flex-direction: column; }
-.face.month > h3 { font-size: calc(14 * var(--u)); flex: none; }
+.face.month > h3 { font-size: var(--size-heading); flex: none; }
 .face.month .text { flex: 1; min-height: 0; }
-.face.month .event { display: flex; gap: calc(8 * var(--u)); margin: 0; font-size: calc(11 * var(--u)); line-height: calc(15 * var(--u)); white-space: nowrap; }
+.face.month .event { display: flex; gap: calc(8 * var(--u)); margin: 0; line-height: calc(15 * var(--u)); white-space: nowrap; }
 .face.month .event b { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 
 
-/* WEATHER AND CLOCK */
+/* CLOCK */
 .clock { display: flex; flex-direction: column; justify-content: center; gap: calc(4 * var(--u)); }
-.clock small { margin-left: .2em; font-size: .4em; font-weight: 400; }
-.clock .big { font-size: calc(32 * var(--u)); white-space: nowrap; }
-[data-size="wide"] .clock .big { font-size: calc(44 * var(--u)); }
-[data-size="large"] .clock .big { font-size: calc(56 * var(--u)); }
-[data-size="small"] .clock .big { font-size: calc(15 * var(--u)); font-weight: 600; }
-.weather { display: flex; flex-direction: column; gap: calc(4 * var(--u)); }
-.weather .icon { width: 1.4em; height: 1.4em; stroke-width: 1.3; }
-.current { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: calc(6 * var(--u)); }
-.current .icon { width: calc(28 * var(--u)); height: calc(28 * var(--u)); }
-.current .big { font-size: calc(30 * var(--u)); }
-.current .now { grid-column: 1 / -1; }
-.current .now span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-[data-size="small"] .current { display: flex; flex-direction: column; gap: 0; }
-[data-size="small"] .current .icon { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
-[data-size="small"] .current .big { font-size: calc(14 * var(--u)); font-weight: 600; }
-:is([data-size="wide"], [data-size="large"]) .current { grid-template-columns: auto auto 1fr; }
-:is([data-size="wide"], [data-size="large"]) .current .now { grid-column: auto; padding-left: calc(6 * var(--u)); }
-.hours { display: flex; justify-content: space-between; font-size: calc(11 * var(--u)); }
-.hours > div { display: grid; justify-items: center; white-space: nowrap; line-height: 1.2; }
-.hours .icon { width: calc(15 * var(--u)); height: calc(15 * var(--u)); }
-[data-size="wide"] .weather { padding-top: calc(4 * var(--u)); padding-bottom: calc(26 * var(--u)); gap: 0; justify-content: space-between; }
-[data-size="wide"] .current .icon { width: calc(24 * var(--u)); height: calc(24 * var(--u)); }
-[data-size="wide"] .current .big { font-size: calc(24 * var(--u)); }
-[data-size="wide"] .current .now { line-height: 1.15; font-size: calc(11 * var(--u)); }
-.days { display: grid; gap: calc(1 * var(--u)); margin-top: auto; }
-.days > div { display: grid; grid-template-columns: 1fr auto calc(36 * var(--u)) calc(30 * var(--u)) calc(30 * var(--u)); align-items: center; text-align: end; }
-.days > div > :first-child { text-align: start; }
+.clock small { margin-left: .2em; font-size: var(--size-caption); font-weight: 400; }
+.clock .big { white-space: nowrap; }
+[data-size="medium"] .clock .big { font-size: var(--size-title); }
+:is([data-size="wide"], [data-size="large"]) .clock .big { font-size: var(--size-number-large); }
+[data-size="small"] .clock .big { font-size: var(--size-heading); font-weight: 600; }
 
 
-/* LISTS */
-.items { position: relative; display: grid; align-content: start; margin: calc(-2 * var(--u)) calc(-4 * var(--u)) 0; }
-.item { display: flex; align-items: center; gap: calc(8 * var(--u)); height: calc(21 * var(--u)); padding: 0 calc(4 * var(--u)); border-radius: var(--radius); text-decoration: none; cursor: default; pointer-events: auto; }
-.item img { width: calc(14 * var(--u)); height: calc(14 * var(--u)); flex: none; }
-.item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.item:hover { background: rgb(var(--tile-light) / .15); }
-.item:focus-visible { outline-color: currentColor; outline-offset: -2px; }
-/* The items are links of their own, so the plate goes above the tile's button
-   but lets everything else through to it. */
-.tile:has(.list) .plate { z-index: 1; pointer-events: none; }
-.tile:has(.list) .hit { z-index: 0; }
-.tile:has(.list) .hit:focus-visible { z-index: 2; pointer-events: none; }
-[data-size="large"] .item { height: calc(20.5 * var(--u)); }
+/* WEATHER
+   Laid out as the tile of Microsoft's Weather app is, over a sky that goes with
+   the weather unless the tile has a color of its own. */
+.weather { display: flex; flex-direction: column; --sun: #ffd83d; --drop: #9fd8ff; }
+.weather .icon { stroke-width: 1.3; }
+.weather .sun { stroke: var(--sun); }
+.weather .drop { stroke: var(--drop); }
+.weather .condition { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.weather .now { display: flex; align-items: center; justify-content: space-between; margin-top: calc(6 * var(--u)); }
+[data-size="large"] .weather .now { justify-content: flex-start; gap: calc(16 * var(--u)); margin: calc(4 * var(--u)) 0 calc(12 * var(--u)); }
+.weather .range { line-height: 1.25; text-align: end; }
+.weather .range span { display: block; }
+[data-size="small"] .weather { gap: 0; }
+[data-size="small"] .weather .icon { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+[data-size="small"] .weather .big { font-size: var(--size-heading); font-weight: 600; }
+.forecast { display: flex; margin: 0 calc(-4 * var(--u)); }
+.forecast > div { flex: 1; min-width: 0; text-align: center; white-space: nowrap; line-height: 1.3; }
+.forecast span { display: block; }
+.forecast .icon { display: block; width: calc(24 * var(--u)); height: calc(24 * var(--u)); margin: 0 auto; }
+[data-size="large"] .forecast .icon { width: calc(32 * var(--u)); height: calc(32 * var(--u)); margin: calc(4 * var(--u)) auto; }
+[data-size="medium"] .forecast { margin-top: calc(4 * var(--u)); }
+
+/* The clouds are drawn in styles/clouds.svg. */
+[data-color="auto"] .face[data-sky] { color: #fff; background: var(--clouds, none) center / cover, linear-gradient(var(--sky-top), var(--sky-bottom)); }
+[data-sky="clear"] { --sky-top: #1f78bd; --sky-bottom: #0f4f8f; }
+[data-sky="fair"] { --sky-top: #2673ad; --sky-bottom: #134b80; --clouds: url("clouds.svg"); }
+[data-sky="dull"] { --sky-top: #5c6a76; --sky-bottom: #3b4650; --clouds: url("clouds.svg"); }
+[data-sky="wet"] { --sky-top: #44607a; --sky-bottom: #263a4d; --clouds: url("clouds.svg"); }
+[data-sky="snow"] { --sky-top: #587996; --sky-bottom: #3a566f; --clouds: url("clouds.svg"); }
+[data-sky="night"] { --sky-top: #23346a; --sky-bottom: #0b1430; }
+[data-sky="dim"] { --sky-top: #2a3757; --sky-bottom: #10182c; --clouds: url("clouds.svg"); }
+
+
+/* AUTOMATIC GROUPS */
+.group-header .mark { display: grid; flex: none; opacity: .7; }
+.group-header .mark .icon { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
+.group-header .mark:not([hidden]) + .group-name { margin-left: 0; }
+.notice { display: grid; place-items: center; padding: calc(8 * var(--u)); text-align: center; }
+.tile[data-kind="notice"] .plate { opacity: .75; }
 
 
 /* DRAGGING */

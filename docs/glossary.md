@@ -7,6 +7,7 @@ Terms shared with Metrology Start keep its meaning. Add a term here before using
 | Accent color | The color Metro tiles, buttons and focus use |
 | All bookmarks | The page below the tiles that lists every bookmark |
 | Anchor | The tile being placed, which others make room for |
+| Automatic group | A group that fills itself from Most visited, a bookmark folder or Recently closed |
 | Backdrop | What is drawn behind the tiles: Flat color, Picture or Acrylic |
 | Branding | The name and small icon along a tile's bottom edge |
 | Cell | One 48px square of the grid |
@@ -19,7 +20,9 @@ Terms shared with Metrology Start keep its meaning. Add a term here before using
 | Lift | The copy of a tile that follows the pointer during a drag |
 | Live tile source | A feed or calendar whose items become live faces |
 | New group zone | Where a dragged tile starts a new group |
+| Notice | The one tile an automatic group shows when it has no others, saying why |
 | Origin | A site's scheme, host and port, which is what a site permission covers |
+| Pin | Keeping a tile where it is. In an automatic group, pinned tiles are saved and come first |
 | Pull | Scrolling on past the end of the tiles, with resistance, to reach All bookmarks |
 | Reveal | The light that follows the pointer over tiles |
 | Scroll direction | Horizontal, as in Windows 8, or Vertical, as in Metrology Start |
@@ -28,6 +31,8 @@ Terms shared with Metrology Start keep its meaning. Add a term here before using
 | Tile backplate | A solid layer under a Fluent tile's fill |
 | Tile blur | Blurring the background behind Fluent tiles |
 | Tile color | A tile's own fill: Automatic, Website color, Accent color or Custom. Automatic goes by Website colors |
+| Title | The word at the top of the page, Start unless changed |
+| Wallpaper | A drawing that comes with the extension, takes the accent color and moves less than the tiles |
 | Website colors | The choice in Customize Metrology Start to fill website and RSS tiles with their site's own color |
 | Icon style | Color, or Glass: icons in white, with their brightness as their opacity, as in Metrology Start. Menus keep color |
 | Tile shade | How a picture is darkened, tinted or blurred under text |

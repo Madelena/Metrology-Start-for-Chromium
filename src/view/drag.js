@@ -63,7 +63,7 @@ function press(event) {
   if (event.button !== 0 || drag) return;
   const group = event.target.closest(".grip")?.closest(".group");
   const tile = event.target.closest(".tile");
-  if (!group && !tile) return;
+  if ((!group && !tile) || tile?.dataset.kind === "notice") return;
   forget();
   waiting = { key: (group ?? tile).dataset.key, group: Boolean(group), x: event.clientX, y: event.clientY, id: event.pointerId };
   if (event.pointerType === "touch" && !group) waiting.timer = setTimeout(begin, TOUCH_HOLD);

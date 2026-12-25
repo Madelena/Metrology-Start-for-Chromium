@@ -3,15 +3,14 @@
 // =============================================================================
 // Does what selecting a tile does when it is not simply a link.
 
-import { liveEntry, refreshKind } from "../live/scheduler.js";
+import { refreshKind } from "../live/scheduler.js";
 import { FEATURES, askForFeature, askToRead } from "../live/permissions.js";
-import { openPage } from "../live/browser.js";
-import { ownKey } from "../live/sources.js";
-import { SIZE, tileKind, tileTarget } from "../model/layout.js";
+import { findTile } from "../model/edit.js";
+import { tileKind, tileTarget } from "../model/layout.js";
+import { getLayout } from "../state.js";
 import { t } from "../text.js";
+import { customizeGroup } from "./customize-group.js";
 import { customizeTile } from "./customize-tile.js";
-import { openMenu } from "./menu.js";
-import { showPage } from "./pages.js";
 import { tileView } from "./surface.js";
 
 
@@ -20,18 +19,27 @@ import { tileView } from "./surface.js";
 export function onTileClick(event) {
   const hit = event.target.closest(".hit");
   const view = hit && tileView(hit.closest(".tile").dataset.key);
-  if (!view || hit.tagName === "A") return;
+  if (!view) return;
   const { tile, shown } = view;
+  const newTab = event.ctrlKey || event.metaKey;
+  if (tile.session && !newTab && !event.shiftKey) {
+    // A closed tab comes back with its history rather than as a new visit.
+    event.preventDefault();
+    chrome.sessions.restore(tile.session.id);
+    return;
+  }
+  if (hit.tagName === "A") return;
   if (shown.ask) {
     allow(shown.ask);
     return;
   }
   const kind = tileKind(tile);
-  const newTab = event.ctrlKey || event.metaKey;
   if (kind === "weather" && tileTarget(tile)) {
     chrome.search.query({ text: t("weatherSearch", tile.place), disposition: newTab ? "NEW_TAB" : "CURRENT_TAB" });
-  } else if (FEATURES[kind]) {
-    openList(view, newTab);
+  } else if (kind === "notice") {
+    const { group } = findTile(getLayout(), tile.key);
+    if (tileTarget(tile) === "allow") allow(group.source.split(":", 1)[0]);
+    else customizeGroup(group.key);
   } else {
     customizeTile(tile.key);
   }
@@ -43,24 +51,4 @@ export function onTileClick(event) {
 async function allow(ask) {
   if (!FEATURES[ask]) await askToRead([ask]);
   else if (await askForFeature(ask)) refreshKind(ask);
-}
-
-
-// LIST OPENER
-// Opens a browser tile: into its list from the keyboard, or as a menu when it
-// is too small to show one; a folder's empty space goes to All bookmarks.
-function openList(view, newTab) {
-  const { tile, el, hit } = view;
-  const items = liveEntry(ownKey(tile)).data?.items ?? [];
-  if (tile.size === SIZE.small && items.length) {
-    const { left, bottom } = el.getBoundingClientRect();
-    openMenu(items.slice(0, 12).map((item) => ({
-      label: item.title,
-      run: () => (item.session ? chrome.sessions.restore(item.session) : openPage(item.url, newTab)),
-    })), { x: left, y: bottom + 4, owner: hit });
-  } else if (hit.matches(":focus-visible") && items.length) {
-    el.querySelector(".item").focus();
-  } else if (tileKind(tile) === "bookmarks") {
-    showPage("bookmarks");
-  }
 }

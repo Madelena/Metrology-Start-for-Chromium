@@ -5,6 +5,7 @@
 
 import { nearestBox } from "../model/arrange.js";
 import { findTile, nudgeTile, shiftGroup, stepTile } from "../model/edit.js";
+import { tileKind } from "../model/layout.js";
 import { edit, getLayout } from "../state.js";
 import { showMenu } from "./commands.js";
 import { isDragging } from "./drag.js";
@@ -22,7 +23,7 @@ export function startKeys(surface) {
 
 
 // THE KEY HANDLER
-// Handles a key pressed on a tile, an item of its list, or a group's name.
+// Handles a key pressed on a tile or a group's name.
 function onKey(event) {
   const { target, key } = event;
   if (isDragging() || target.matches("input")) return;
@@ -32,7 +33,6 @@ function onKey(event) {
   const order = tileOrder();
   let done = true;
   if (key === "ContextMenu" || (key === "F10" && event.shiftKey)) showMenu(target);
-  else if (target.matches(".item")) done = moveInList(target, key);
   else if (direction && event.ctrlKey && event.shiftKey) moveThing(tile, group, direction);
   else if (direction && !event.ctrlKey && !event.altKey && !event.shiftKey) moveFocus(target, direction);
   else if (key === "Home" && order.length) focusTile(order[0]);
@@ -42,18 +42,6 @@ function onKey(event) {
   else if (key === " " && target.matches("a.hit")) target.click();
   else done = false;
   if (done) event.preventDefault();
-}
-
-
-// LIST MOVER
-// Moves through the items of a browser tile, or back out to the tile; returns
-// whether the key did anything.
-function moveInList(item, key) {
-  if (key === "ArrowDown") item.nextElementSibling?.focus();
-  else if (key === "ArrowUp" && item.previousElementSibling) item.previousElementSibling.focus();
-  else if (key === "Escape" || key === "ArrowUp" || key === "ArrowLeft") focusTile(item.closest(".tile").dataset.key);
-  else return false;
-  return true;
 }
 
 
@@ -80,6 +68,7 @@ function moveFocus(target, direction) {
 function moveThing(tile, group, direction) {
   const layout = getLayout();
   const shown = columnsShown(layout);
+  if (tile && tileKind(findTile(layout, tile).tile) === "notice") return;
   if (!tile) {
     edit((next) => shiftGroup(next, group, direction, shown));
     groupView(group).name.focus();

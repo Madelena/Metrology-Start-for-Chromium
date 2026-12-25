@@ -66,7 +66,7 @@ async function find() {
   const words = text.toLowerCase().split(/\s+/);
   const matches = (name) => words.every((word) => name.toLowerCase().includes(word));
   const tiles = getLayout().groups.flatMap((group) => group.tiles)
-    .filter((tile) => matches(`${tileName(tile)} ${tileKind(tile) === "url" ? tile.id : ""}`)).slice(0, MOST_TILES);
+    .filter((tile) => tileKind(tile) !== "notice" && matches(`${tileName(tile)} ${tileKind(tile) === "url" ? tile.id : ""}`)).slice(0, MOST_TILES);
   const bookmarks = chrome.bookmarks
     ? (await chrome.bookmarks.search(text)).filter((item) => /^https?:/.test(item.url ?? "")).slice(0, MOST_BOOKMARKS) : [];
   // Typing goes on while the browser searches.

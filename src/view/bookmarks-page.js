@@ -8,7 +8,7 @@ import { askForFeature, hasFeature } from "../live/permissions.js";
 import { nearestBox } from "../model/arrange.js";
 import { webUrl } from "../model/links.js";
 import { t } from "../text.js";
-import { addOtherTile, pinPage } from "./add-tile.js";
+import { addAutoGroup, pinPage } from "./add-tile.js";
 import { copyLink } from "./commands.js";
 import { el, toast } from "./dom.js";
 import { icon } from "./icons.js";
@@ -268,7 +268,7 @@ function folderMenu({ id, title, items }) {
       else confirm(t("openAllTitle", urls.length), t("openAllNote", title), t("open"), openAll);
     } },
     { label: t("pinToStart"), run: () => {
-      addOtherTile("bookmarks", undefined, id);
+      addAutoGroup("bookmarks", undefined, id);
       toast(t("pinned"), [t("showStart"), () => showPage("start")]);
     } },
   ];

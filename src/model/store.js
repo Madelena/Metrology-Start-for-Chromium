@@ -25,7 +25,7 @@ let database = null;
 // Loads the saved layout, or the first one on a new install.
 export async function loadLayout() {
   const { layout } = await chrome.storage.local.get("layout");
-  if (!layout) return firstLayout([t("firstGroupGlance"), t("firstGroupBrowser")]);
+  if (!layout) return firstLayout(t("firstGroupGlance"));
   return readLayout(layout).layout;
 }
 
@@ -132,9 +132,10 @@ export async function pictureUrl(address) {
 
 // UNUSED DATA PRUNER
 // Prunes pictures and live data that nothing in `layout` has used for a day,
-// which leaves time for an edit still open in another tab.
-export async function pruneDatabase(layout, liveKeys) {
-  const text = JSON.stringify(writeLayout(layout));
+// which leaves time for an edit still open in another tab; `alsoUsed` is the
+// address of a picture the layout does not name.
+export async function pruneDatabase(layout, liveKeys, alsoUsed = "") {
+  const text = JSON.stringify(writeLayout(layout)) + alsoUsed;
   const old = Date.now() - DAY;
   await run("images", "readwrite", (store) => {
     store.openCursor().onsuccess = ({ target: { result: cursor } }) => {

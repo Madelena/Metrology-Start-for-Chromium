@@ -4,8 +4,11 @@
 // Applies the layout's theme, tile style and background, and leaves a copy for
 // src/boot.js.
 
+import { liveEntry } from "../live/scheduler.js";
+import { BING_KEY } from "../live/sources.js";
 import { channels, fromChannels, hexColor, readableFill } from "../model/color.js";
 import { pictureUrl } from "../model/store.js";
+import { drawWallpaper } from "./wallpapers.js";
 
 const LOOK = [
   "theme", "tileStyle", "scroll", "accent", "background", "backgroundColor",
@@ -22,15 +25,32 @@ export async function showLook(layout, keep = true) {
   look = Object.fromEntries(LOOK.map((key) => [key, layout[key]]));
   // A light accent is darkened further, until white text can be read on it.
   look.fill = readableFill(fromChannels(channels(layout.accent).map((c) => c * 0.75)));
+  const chosen = layout.background === "flat" ? "" : layout.backgroundPicture;
+  look.wallpaper = chosen.startsWith("wallpaper:");
   globalThis.applyLook(look);
   if (keep) localStorage.setItem("look", JSON.stringify(look));
-  const address = layout.background === "flat" ? "" : layout.backgroundPicture;
+  const bing = chosen === "bing:" && liveEntry(BING_KEY).data;
+  showCredit(bing);
+  const address = chosen === "bing:" ? bing?.image ?? "" : chosen;
   if (address === shownPicture) return;
   shownPicture = address;
-  const url = address && await pictureUrl(address);
+  const url = !look.wallpaper && address && await pictureUrl(address);
   // Another change may have come in while the picture was read.
   if (address !== shownPicture) return;
-  document.getElementById("picture").style.backgroundImage = url ? `url("${url}")` : "";
+  const picture = document.getElementById("picture");
+  picture.style.backgroundImage = url ? `url("${url}")` : "";
+  picture.replaceChildren(...(look.wallpaper ? drawWallpaper(address.slice(10)) : []));
+}
+
+
+// CREDIT SHOWER
+// Shows what Bing says about its picture, or nothing without one.
+function showCredit(bing) {
+  const credit = document.getElementById("credit");
+  credit.textContent = bing ? bing.credit || bing.title : "";
+  credit.title = bing?.title ?? "";
+  credit.toggleAttribute("href", false);
+  if (bing?.link) credit.href = bing.link;
 }
 
 

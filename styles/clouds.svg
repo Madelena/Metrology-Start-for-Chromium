@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="408" height="408" viewBox="0 0 408 408">
+  <!-- Soft clouds for the weather tile's sky, faint enough for white text over them. -->
+  <defs>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+    <linearGradient id="lit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#lit)" filter="url(#soft)">
+    <path d="M150 200a48 48 0 0 1 62-56 74 74 0 0 1 138-8 56 56 0 0 1 74 64Z"/>
+    <path d="M-30 330a44 44 0 0 1 58-46 62 62 0 0 1 116-4 46 46 0 0 1 60 50Z"/>
+    <path d="M-20 96a30 30 0 0 1 40-30 44 44 0 0 1 84-2 32 32 0 0 1 42 32Z"/>
+    <path d="M250 372a36 36 0 0 1 46-34 50 50 0 0 1 94-4 38 38 0 0 1 50 38Z"/>
+  </g>
+</svg>

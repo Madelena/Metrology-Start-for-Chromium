@@ -172,6 +172,21 @@ async function pictureColor(blob) {
   return pixels ? dominantColor(pixels) : "";
 }
 
+
+
+// COLOR ADDER
+// Adds to each item of a browser's list the color of the icon the browser has
+// for it, which needs no network.
+export async function addColors(list) {
+  // More than any automatic group shows, even with some removed.
+  await Promise.all(list.items.slice(0, 40).map(async (item) => {
+    const icon = await browserIcon(item.url);
+    const color = icon && await pictureColor(icon);
+    if (color) item.color = readableFill(color);
+  }));
+  return list;
+}
+
 let blankIcon = null;
 
 

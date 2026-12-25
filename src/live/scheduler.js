@@ -8,9 +8,11 @@ import { readLive, writeLive } from "../model/store.js";
 import { count, t } from "../text.js";
 import { fetchList } from "./browser.js";
 import { fetchCalendar } from "./calendar.js";
+import { fetchBing } from "./bing.js";
 import { LiveError } from "./http.js";
 import { canRead } from "./permissions.js";
 import { fetchFeed } from "./rss.js";
+import { addColors } from "./site.js";
 import { fetchWeather } from "./weather.js";
 
 const MINUTE = 60 * 1000;
@@ -23,13 +25,16 @@ const SOURCES = {
   rss: { lasts: 15 * MINUTE, site: true, fetch: fetchFeed },
   ics: { lasts: 15 * MINUTE, site: true, fetch: fetchCalendar },
   weather: { lasts: 30 * MINUTE, fetch: fetchWeather },
-  bookmarks: { lasts: 60 * MINUTE, local: true, fetch: (folder) => fetchList("bookmarks", folder) },
-  topsites: { lasts: 60 * MINUTE, local: true, fetch: () => fetchList("topsites") },
-  recent: { lasts: 60 * MINUTE, local: true, fetch: () => fetchList("recent") },
+  bing: { lasts: 60 * MINUTE, site: true, fetch: fetchBing },
+  bookmarks: { lasts: 60 * MINUTE, local: true, fetch: (folder) => fetchList("bookmarks", folder).then(addColors) },
+  topsites: { lasts: 60 * MINUTE, local: true, fetch: () => fetchList("topsites").then(addColors) },
+  recent: { lasts: 60 * MINUTE, local: true, fetch: () => fetchList("recent").then(addColors) },
 };
 
 const entries = new Map();
 const busy = new Set();
+// Keys that changed again while they were being fetched.
+const changedAgain = new Set();
 let wanted = new Set();
 let changed = () => {};
 let channel = null;
@@ -87,7 +92,11 @@ function isOld(key, entry) {
 // REFRESHER
 // Refreshes a live key when it is old, or always when `force` is set.
 export async function refresh(key, force = false) {
-  if (busy.has(key) || (!force && !isOld(key, liveEntry(key)))) return;
+  if (busy.has(key)) {
+    if (force) changedAgain.add(key);
+    return;
+  }
+  if (!force && !isOld(key, liveEntry(key))) return;
   busy.add(key);
   try {
     if (sourceOf(key).source.local) {
@@ -109,6 +118,7 @@ export async function refresh(key, force = false) {
     });
   } finally {
     busy.delete(key);
+    if (changedAgain.delete(key)) await refresh(key, true);
   }
 }
 
@@ -119,7 +129,7 @@ async function fetchEntry(key) {
   const { source, target } = sourceOf(key);
   try {
     if (source.site && !await canRead(target)) throw new LiveError("permission");
-    return { data: await source.fetch(target), fetched: Date.now() };
+    return { data: await source.fetch(target, liveEntry(key).data), fetched: Date.now() };
   } catch (error) {
     if (!(error instanceof LiveError)) console.error(key.split(":", 1)[0], error);
     const { data, fetched } = liveEntry(key);

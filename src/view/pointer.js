@@ -63,7 +63,7 @@ function light(surface, x, y) {
 export function startPointer(surface) {
   surface.addEventListener("pointerdown", (event) => {
     const tile = event.target.closest(".tile");
-    if (!tile || event.button !== 0 || event.target.closest(".item") || lessMotion()) return;
+    if (!tile || event.button !== 0 || lessMotion()) return;
     tilt(tile, event.clientX, event.clientY);
   });
   for (const type of ["pointerup", "pointercancel", "blur"]) addEventListener(type, releaseTilt);

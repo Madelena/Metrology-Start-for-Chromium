@@ -15,7 +15,7 @@ test("a new install asks nothing of the network", async ({ start, shared }) => {
 });
 
 test("the page and the tiles say what they need", async ({ start }) => {
-  await expect(start.locator('.tile[data-kind="topsites"]')).toContainText("Select to show");
+  await expect(start.locator('.tile[data-kind="notice"]')).toHaveText(["Select to show", "Select to show", "Select to show"]);
   await start.locator("#to-bookmarks").click();
   await expect(start.getByRole("button", { name: "Allow access" })).toBeVisible();
   await expect(start.locator("#bookmarks-page")).toContainText("They stay on this computer");

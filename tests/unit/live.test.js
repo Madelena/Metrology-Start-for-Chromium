@@ -6,12 +6,13 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readArchive } from "../../src/live/bing.js";
 import { busyDays, eventTime, monthGrid, upcomingEvents } from "../../src/live/calendar.js";
 import { readClock, zoneCity } from "../../src/live/clock.js";
 import { decodeText } from "../../src/live/http.js";
 import { htmlToText, stripDoctype } from "../../src/live/rss.js";
 import {
-  comingHours, condition, degrees, forecastUrl, readForecast, usesFahrenheit,
+  comingHours, condition, degrees, forecastUrl, readForecast, skyOf, usesFahrenheit,
 } from "../../src/live/weather.js";
 
 const at = (...parts) => new Date(...parts).getTime() / 1000;
@@ -51,6 +52,21 @@ test("busyDays covers each day of a long event, inside the month", () => {
     { start: at(2026, 2, 10, 9), end: at(2026, 2, 10, 9) },
   ];
   assert.deepEqual([...busyDays(events, new Date(2026, 2, 4))].sort((a, b) => a - b), [1, 2, 10, 30, 31]);
+});
+
+test("readArchive takes only a picture of Bing's own", () => {
+  const site = "https://bing.test/";
+  const read = (image) => readArchive(JSON.stringify({ images: [image] }), site);
+  const image = { urlbase: "/th?id=OHR.Lake_EN-US123", startdate: "20260102", title: "A lake", copyright: "Lake (\u00a9 Someone)", copyrightlink: "javascript:void(0)" };
+  assert.deepEqual(read(image), { url: site + "th?id=OHR.Lake_EN-US123", name: "20260102", title: "A lake", credit: "Lake (\u00a9 Someone)", link: "" });
+  assert.throws(() => read({ ...image, urlbase: "//evil.test/x" }));
+  assert.throws(() => readArchive("<html>", site));
+  assert.throws(() => readArchive('{"images":[]}', site));
+});
+
+test("the sky goes with the weather and the time of day", () => {
+  assert.deepEqual([skyOf("sunny", true), skyOf("night", false), skyOf("rain", true), skyOf("rain", false), skyOf("fog", true)],
+    ["clear", "night", "wet", "dim", "dull"]);
 });
 
 test("weather codes and units", () => {

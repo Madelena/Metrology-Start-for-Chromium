@@ -88,7 +88,7 @@ test.describe("with less motion", () => {
 });
 
 test.describe("the list", () => {
-  test.use({ layout: { groups: [{ tiles: [{ id: "bookmarks:", size: 3 }, { id: "topsites:", size: 0 }] }] } });
+  test.use({ layout: { groups: [{ tiles: [{ id: "clock:" }] }] } });
 
   test("lists by folder and by letter, and jumps", async ({ start }) => {
     await fill(start);
@@ -123,20 +123,5 @@ test.describe("the list", () => {
     await expect(start.locator("dialog")).toContainText("Apple tart");
     await start.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(start.locator(".bookmark")).toHaveCount(2);
-  });
-
-  test("a folder tile lists its bookmarks and follows changes", async ({ start }) => {
-    await start.evaluate(async () => {
-      const [{ children: [bar] }] = await chrome.bookmarks.getTree();
-      await chrome.bookmarks.create({ parentId: bar.id, title: "On the bar", url: "https://bar.test/" });
-    });
-    await expect(start.locator('.tile[data-kind="bookmarks"] .item')).toHaveText(["On the bar"]);
-    await start.locator('.tile[data-kind="bookmarks"] .hit').focus();
-    await start.keyboard.press("Shift+Tab");
-    await start.keyboard.press("Tab");
-    await start.keyboard.press("Enter");
-    await expect(start.locator(".item").first()).toBeFocused();
-    await start.keyboard.press("Escape");
-    await expect(start.locator('.tile[data-kind="bookmarks"] .hit')).toBeFocused();
   });
 });

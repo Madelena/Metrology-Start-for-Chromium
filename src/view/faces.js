@@ -5,12 +5,11 @@
 // through. Each face is { node, label, link }, and `ask` when selecting it
 // should first ask for a permission: a site's URL, or a feature's name.
 
-import { canOpen, faviconUrl, openPage } from "../live/browser.js";
 import { busyDays, eventTime, firstWeekday, monthGrid, upcomingEvents } from "../live/calendar.js";
 import { readClock } from "../live/clock.js";
 import { liveEntry } from "../live/scheduler.js";
 import { feedKey, ownKey } from "../live/sources.js";
-import { comingHours, condition, degrees, usesFahrenheit } from "../live/weather.js";
+import { comingHours, condition, degrees, skyOf, usesFahrenheit } from "../live/weather.js";
 import { SIZE, tileKind, tileTarget } from "../model/layout.js";
 import { t } from "../text.js";
 import { el } from "./dom.js";
@@ -19,6 +18,10 @@ import { tileIcon, tileName } from "./tile-icon.js";
 
 // Lines a headline may take on each tile size.
 const HEADLINE_ROOM = [3, 3, 3, 6];
+
+// What a notice tile says for each reason fillGroup gives in src/model/edit.js.
+const NOTICES = { allow: "selectToShow", gone: "folderGone", empty: "nothingHere" };
+
 const AUTO_SHADE = { on: ["darken"], darken: 45 };
 
 
@@ -71,9 +74,18 @@ function staticFace(tile, note = "", ask = "") {
 }
 
 
+// NOTICE FACE MAKER
+// Makes the face that says why an automatic group has no tiles.
+function noticeFace(tile) {
+  const text = t(NOTICES[tileTarget(tile)]);
+  return { node: el("div", { class: "face notice" }, el("p", { text })), label: text };
+}
+
+
 // THE FACE LISTER
 // Lists a tile's faces in the order they flip.
 export function tileFaces(tile) {
+  if (tileKind(tile) === "notice") return [noticeFace(tile)];
   const own = tile.live || tileKind(tile) === "clock" ? OWN_FACES[tileKind(tile)]?.(tile) ?? [] : [];
   const added = tile.live ? addedFaces(tile) : [];
   const faces = [...own, ...added];
@@ -89,9 +101,6 @@ const OWN_FACES = {
   calendar: calendarFaces,
   weather: weatherFaces,
   clock: clockFaces,
-  bookmarks: listFaces,
-  topsites: listFaces,
-  recent: listFaces,
 };
 
 
@@ -225,51 +234,62 @@ function monthFace(tile, today, label) {
 
 
 // WEATHER FACE LISTER
-// Lists a weather tile's face, which shows more the larger the tile is.
+// Lists a weather tile's faces, laid out as Microsoft's Weather tile is: the
+// weather now, which flips to the next hours and, on Wide, the next days; Large
+// has the days under the weather now, and flips them to the hours.
 function weatherFaces(tile) {
   if (!tileTarget(tile)) return [staticFace(tile, t("choosePlace"))];
   const { data } = liveEntry(ownKey(tile));
   if (!data) return [];
-  const fahrenheit = usesFahrenheit(tile.units);
-  const now = condition(data.now.code, data.now.isDay);
-  const temp = degrees(data.now.temp, fahrenheit);
-  const today = data.days[0];
-  const range = `${degrees(today.max, fahrenheit)} / ${degrees(today.min, fahrenheit)}`;
-  const label = `${temp}, ${t(now.text)}, ${range}`;
-  const current = [
-    icon(now.icon),
-    el("span", { class: "big", text: temp }),
-    tile.size !== SIZE.small && el("div", { class: "now" },
-      el("span", { text: t(now.text) }), el("span", { class: "quiet", text: range })),
+  const { isDay } = data.now;
+  const now = condition(data.now.code, isDay);
+  const show = (celsius) => degrees(celsius, usesFahrenheit(tile.units));
+  const [today] = data.days;
+  const high = show(today.max), low = show(today.min);
+  const label = `${show(data.now.temp)}, ${t(now.text)}, ${t("highLow", high, low)}`;
+  const big = el("span", { class: "big", text: show(data.now.temp) });
+  // Makes one face, under the sky there is now.
+  const make = (...parts) => {
+    const made = face(tile, "weather", parts, { label });
+    made.node.dataset.sky = skyOf(now.icon, isDay);
+    return made;
+  };
+  if (tile.size === SIZE.small) return [make(icon(now.icon), big)];
+  // Makes the weather now, new for each face as a node can only be in one.
+  const current = () => [
+    el("div", { class: "condition", text: t(now.text) }),
+    el("div", { class: "now" }, big.cloneNode(true), el("div", { class: "range" }, el("span", { text: high }), el("span", { class: "quiet", text: low }))),
   ];
-  const parts = [el("div", { class: "current" }, current)];
-  if (tile.size >= SIZE.wide) parts.push(hourStrip(data, fahrenheit));
-  if (tile.size === SIZE.large) parts.push(dayList(data, fahrenheit));
-  return [face(tile, "weather", parts, { label })];
+  const hours = hourColumns(data, show, tile.size === SIZE.medium ? 3 : 5);
+  const days = tile.size !== SIZE.medium && dayColumns(data, show);
+  if (tile.size === SIZE.large) return [make(current(), days), make(current(), hours)];
+  return [make(current()), make(hours), days && make(days)].filter(Boolean);
 }
 
 
-// HOUR STRIP MAKER
-// Makes the row of the next 5 times, 2 hours apart, in the place's own time.
-function hourStrip(data, fahrenheit) {
-  return el("div", { class: "hours" }, comingHours(data, Date.now() / 1000, 5, 2).map((hour) =>
-    el("div", {},
-      el("span", { class: "quiet", text: placeTime(hour.time, data.offset, { hour: "numeric" }) }),
-      icon(condition(hour.code, hour.isDay).icon),
-      el("span", { text: degrees(hour.temp, fahrenheit) }))));
+// HOUR SHORTENER
+// Shortens "10 AM" to "10a", as Microsoft's Weather tile does.
+const shortHour = (text) => text.replace(/\s*([AP])M$/, (_, half) => half.toLowerCase());
+
+
+// HOUR COLUMN MAKER
+// Makes a column for each of the next `n` hours, in the place's own time.
+function hourColumns(data, show, n) {
+  return el("div", { class: "forecast" }, comingHours(data, Date.now() / 1000, n).map((hour) => el("div", {},
+    el("span", { text: shortHour(placeTime(hour.time, data.offset, { hour: "numeric" })) }),
+    icon(condition(hour.code, hour.isDay).icon),
+    el("span", { text: show(hour.temp) }))));
 }
 
 
-// DAY LIST MAKER
-// Makes the rows of the next 5 days.
-function dayList(data, fahrenheit) {
-  return el("div", { class: "days" }, data.days.slice(1, 6).map((day) =>
-    el("div", {},
-      el("span", { text: placeTime(day.time, data.offset, { weekday: "short" }) }),
-      icon(condition(day.code).icon),
-      el("span", { class: "quiet", text: day.rain ? `${day.rain}%` : "" }),
-      el("span", { text: degrees(day.max, fahrenheit) }),
-      el("span", { class: "quiet", text: degrees(day.min, fahrenheit) }))));
+// DAY COLUMN MAKER
+// Makes a column for each of 5 days from today, with its high over its low.
+function dayColumns(data, show) {
+  return el("div", { class: "forecast" }, data.days.slice(0, 5).map((day) => el("div", {},
+    el("span", { text: placeTime(day.time, data.offset, { weekday: "short" }) }),
+    icon(condition(day.code).icon),
+    el("span", { text: show(day.max) }),
+    el("span", { class: "quiet", text: show(day.min) }))));
 }
 
 
@@ -282,7 +302,7 @@ function placeTime(unix, offset, options) {
 
 
 // =============================================================================
-// CLOCK AND LISTS
+// CLOCK
 // =============================================================================
 
 
@@ -298,36 +318,4 @@ function clockFaces(tile) {
     el("span", { class: "big" }, time, period && tile.size !== SIZE.small && el("small", { text: period })),
     tile.size !== SIZE.small && lines.filter(Boolean).map((text) => el("span", { class: "quiet", text })),
   ], { label: [time, period, day, difference].filter(Boolean).join(" ") })];
-}
-
-
-// LIST FACE LISTER
-// Lists a browser tile's face, whose items open by themselves.
-function listFaces(tile) {
-  const { data, reason } = liveEntry(ownKey(tile));
-  if (!data && reason === "permission") return [staticFace(tile, t("selectToShow"), tileKind(tile))];
-  if (!data || tile.size === SIZE.small) return [];
-  if (!data.items.length) return [staticFace(tile, t("nothingHere"))];
-  const room = tile.size === SIZE.large ? 8 : 3;
-  return [face(tile, "list", el("div", { class: "items" }, data.items.slice(0, room).map(listItem)))];
-}
-
-
-// LIST ITEM MAKER
-// Makes the link for one page of a list; a closed tab comes back with its
-// history rather than as a new visit.
-function listItem({ title, url, session, tabs = 1 }) {
-  const text = tabs > 1 ? t("windowOfTabs", title, tabs - 1) : title;
-  const open = (event) => {
-    const newTab = event.ctrlKey || event.metaKey || event.button === 1;
-    if (session) {
-      event.preventDefault();
-      chrome.sessions.restore(session);
-    } else if (!/^https?:/.test(url)) {
-      event.preventDefault();
-      openPage(url, newTab);
-    }
-  };
-  return el("a", { class: "item", href: canOpen(url) ? url : null, title: text, tabindex: "-1", draggable: false, onclick: open, onauxclick: open },
-    el("img", { src: faviconUrl(url, 32), alt: "", draggable: false }), el("span", { text }));
 }

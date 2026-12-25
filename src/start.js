@@ -5,10 +5,10 @@
 // data.
 
 import { watchBrowser } from "./live/browser.js";
-import { refreshKind, startScheduler, track } from "./live/scheduler.js";
-import { layoutKeys } from "./live/sources.js";
+import { liveEntry, refreshKind, startScheduler, track } from "./live/scheduler.js";
+import { BING_KEY, layoutKeys } from "./live/sources.js";
 import { pruneDatabase } from "./model/store.js";
-import { getLayout, loadState, onLayout } from "./state.js";
+import { getLayout, loadState, onLayout, refillGroups } from "./state.js";
 import { t } from "./text.js";
 import { addSiteTile } from "./view/add-tile.js";
 import { mountBookmarks, refreshBookmarks } from "./view/bookmarks-page.js";
@@ -28,6 +28,8 @@ import { searchBox } from "./view/search.js";
 import { refreshStatuses } from "./view/settings-card.js";
 import { mountSurface, refreshLive, renderSurface, setCurrent } from "./view/surface.js";
 
+const LIST_WAIT = 250;
+
 
 // ROUND BUTTON MAKER
 // Makes one of the round buttons around the tiles.
@@ -45,9 +47,19 @@ function buildPage() {
     openMenu(startMenu(), { x: right - 220, y: bottom + 4, owner: more });
   });
   more.setAttribute("aria-haspopup", "menu");
-  document.getElementById("top-bar").append(el("h1", { class: "page-title", text: t("start") }), searchBox(), more);
-  document.getElementById("bottom-bar").append(roundButton("down", t("allBookmarks"), () => showPage("bookmarks"), "to-bookmarks"));
+  document.getElementById("top-bar").append(el("h1", { class: "page-title", id: "page-title" }), searchBox(), more);
+  document.getElementById("bottom-bar").append(roundButton("down", t("allBookmarks"), () => showPage("bookmarks"), "to-bookmarks"),
+    el("a", { id: "credit", rel: "noreferrer" }));
   mountBookmarks(document.getElementById("bookmarks-page"));
+}
+
+
+// LAYOUT SHOWER
+// Shows a layout: its title, look and tiles; `saved` is false for a preview.
+function show(layout, saved) {
+  document.getElementById("page-title").textContent = layout.title || t("start");
+  showLook(layout, saved);
+  renderSurface(layout);
 }
 
 
@@ -75,30 +87,35 @@ function startSurface(surface) {
 // THE STARTER
 // Starts the page.
 async function start() {
-  const layout = await loadState();
+  await loadState();
   buildPage();
   startSurface(document.getElementById("surface"));
   startPages();
-  onLayout((next, saved) => {
-    showLook(next, saved);
-    renderSurface(next);
-    track(layoutKeys(next));
-  });
   startScheduler((key) => {
+    if (getLayout().groups.some((group) => group.source === key)) refillGroups();
+    if (key === BING_KEY) showLook(getLayout(), false);
     refreshLive(key);
     refreshPreview(key);
     refreshStatuses();
   });
+  // The browser answers at once, so its lists are ready before the first paint
+  // and the groups after them do not jump aside.
+  const lists = getLayout().groups.map((group) => group.source).filter(Boolean);
+  await Promise.race([track(lists), new Promise((done) => setTimeout(done, LIST_WAIT))]);
+  onLayout((next, saved) => {
+    show(next, saved);
+    track(layoutKeys(next));
+  });
+  show(getLayout(), true);
   // The icons go by the color behind them, which Automatic changes with Windows.
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => renderSurface(getLayout()));
-  await showLook(layout);
-  renderSurface(layout);
   watchBrowser((kind) => {
     refreshKind(kind);
     if (kind === "bookmarks") refreshBookmarks();
   });
-  await track(layoutKeys(layout));
-  pruneDatabase(layout, layoutKeys(layout));
+  const keys = layoutKeys(getLayout());
+  await track(keys);
+  pruneDatabase(getLayout(), keys, liveEntry(BING_KEY).data?.image);
 }
 
 start();

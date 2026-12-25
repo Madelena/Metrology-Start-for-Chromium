@@ -8,7 +8,7 @@ Each layer only imports from those above it.
 | --- | --- | --- |
 | `src/model` | The layout, tile placement, edits, colors, backups | Nothing, except `store.js`, which saves |
 | `src/live` | Reading feeds, calendars, weather and the browser's lists | Network and `chrome.*` |
-| `src/state.js` | The layout on screen | `store.js` |
+| `src/state.js` | The layout on screen, with its automatic groups filled | `store.js` |
 | `src/view` | Everything drawn, and all input | The page |
 | `src/start.js` | Joins them | |
 
@@ -27,7 +27,20 @@ An open dialog edits with `save: false`, so the page shows the change but nothin
 
 A tile's `id` says what it is: a kind, a colon and a target, such as `rss:https://example.com/feed` or `weather:51.51,-0.13`. The other fields say how it looks.
 
-`TileView` keeps one element for each tile while it exists, and only rebuilds its faces when something other than its place has changed. `Flipper` turns the faces. A tile's button or link sits over its faces, apart from the items of a list, which sit over the button.
+`TileView` keeps one element for each tile while it exists, and only rebuilds its faces when something other than its place has changed. `Flipper` turns the faces. A tile's button or link sits over its faces.
+
+## Automatic groups
+
+A group whose `source` is a live key, such as `topsites:` or `bookmarks:12`, fills itself. Every time the layout is set, `complete()` in `src/state.js` calls `fillGroup()` in `src/model/edit.js`, which adds ordinary website tiles marked `auto` after the pinned ones.
+
+- **Saved:** the source, `count`, `size` and `hidden` (the sites removed from it). Tiles marked `auto` never are.
+- **Pinning:** moving, resizing or customizing an automatic tile clears `auto`, so it is saved from then on.
+- **Nothing to show:** a `notice:` tile says why, such as a missing permission. It is never saved, moved or found by search.
+- **Older layouts:** `readLayout` turns the `bookmarks:`, `topsites:` and `recent:` tiles of version 0.1 into groups.
+
+## Wallpapers
+
+`src/view/wallpapers.js` draws each one as three SVG layers in five tones of the accent color, so there are no picture files. `styles/pages.css` moves the layers with a scroll timeline, which needs no script. In the layout, `backgroundPicture` is `wallpaper:NAME`, `bing:`, or a picture's address.
 
 ## Placement
 

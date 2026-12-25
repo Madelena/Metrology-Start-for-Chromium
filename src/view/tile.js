@@ -17,6 +17,7 @@ import { tileName } from "./tile-icon.js";
 // Finds the page a tile opens while `face` shows, or "" when it opens none.
 export function tileLink(tile, face) {
   const kind = tileKind(tile);
+  if (kind === "notice") return "";
   if (kind === "url") return face?.link || tileTarget(tile);
   if (kind === "rss") return face?.link || new URL("/", tileTarget(tile)).href;
   return face?.link || tile.link;
@@ -89,12 +90,8 @@ export class TileView {
     if (link) this.hit.href = link;
     else this.hit.type = "button";
     const name = tileName(this.tile);
-    this.hit.setAttribute("aria-label", face.label && face.label !== name ? `${name}, ${face.label}` : name);
+    this.hit.setAttribute("aria-label", [...new Set([name, face.label])].filter(Boolean).join(", "));
     this.hit.setAttribute("aria-description", t("size_" + SIZE_NAMES[this.tile.size]));
-    // The items of a list sit above the tile's own button, so they stay in the
-    // accessibility tree.
-    if (face.node.classList.contains("list")) this.plate.removeAttribute("aria-hidden");
-    else this.plate.setAttribute("aria-hidden", "true");
   }
 
   // TILE DISPOSER

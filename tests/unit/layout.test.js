@@ -69,8 +69,31 @@ test("only options that differ from their defaults are written", () => {
 });
 
 test("the first layout names no website", () => {
-  const text = JSON.stringify(writeLayout(firstLayout(["a", "b"])));
+  const text = JSON.stringify(writeLayout(firstLayout("a")));
   assert.doesNotMatch(text, /https?:/);
+});
+
+test("automatic groups, the title and the background survive a round trip", () => {
+  const groups = [{ name: "", column: 1, source: "bookmarks:12", count: 6, size: 2, hidden: ["https://b.test/"], tiles: [] }];
+  const saved = writeLayout(readLayout({ title: " Home ", backgroundPicture: "wallpaper:garden", groups }).layout);
+  assert.deepEqual(saved.groups, groups);
+  assert.equal(saved.title, "Home");
+  assert.equal(saved.backgroundPicture, "wallpaper:garden");
+  const picture = (backgroundPicture) => readLayout({ backgroundPicture }).layout.backgroundPicture;
+  assert.equal(picture("bing:"), "bing:");
+  assert.equal(picture("wallpaper:nope"), "");
+  assert.equal(picture("garden"), "");
+  assert.equal(readLayout({ groups: [{ source: "evil:", count: 7 }] }).layout.groups.length, 0);
+});
+
+test("tiles that listed bookmarks or sites become automatic groups", () => {
+  const { layout, skipped } = readLayout({ groups: [
+    { name: "Mixed", column: 1, tiles: [{ id: "clock:" }, { id: "topsites:", size: 3 }, { id: "bookmarks:5", label: "Work" }] },
+    { name: "Closed", tiles: [{ id: "recent:" }] },
+  ] });
+  assert.equal(skipped, 0);
+  assert.deepEqual(layout.groups.map((g) => [g.name, g.column, g.source, g.tiles.length]), [
+    ["Mixed", 1, "", 1], ["", 1, "topsites:", 0], ["Work", 1, "bookmarks:5", 0], ["Closed", 0, "recent:", 0]]);
 });
 
 test("newTile makes an unplaced Medium tile", () => {
