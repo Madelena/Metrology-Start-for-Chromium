@@ -12,6 +12,9 @@ import { canRead } from "./permissions.js";
 import { linkedFeed } from "./rss.js";
 
 const MAX_ICON = 1024 * 1024;
+// The largest icon the browser keeps, in pixels; it makes any larger one it is
+// asked for by repeating pixels.
+const STORED = 32;
 
 
 // THE SITE READER
@@ -57,6 +60,18 @@ export async function readSiteIcon(url) {
   } catch {
     return "";
   }
+}
+
+
+// SHARP ICON FETCHER
+// Fetches a site's `icon` for a tile that keeps none, or null when it is no
+// sharper than the browser's own.
+export async function fetchSharpIcon(url) {
+  const { text, url: base } = await fetchText(url);
+  const icon = await pageIcon(new DOMParser().parseFromString(text, "text/html"), base);
+  if (!icon || icon.type === "image/svg+xml") return { icon };
+  const { width } = await createImageBitmap(icon).catch(() => ({ width: 0 }));
+  return { icon: width > STORED ? icon : null };
 }
 
 
@@ -217,8 +232,8 @@ let blankIcon = null;
 // BROWSER ICON FINDER
 // Finds the icon the browser has for a page, or null when it only has the globe
 // it uses for sites never visited.
-export async function browserIcon(url) {
-  const read = async (page) => new Uint8Array(await (await fetch(faviconUrl(page, 64))).arrayBuffer());
+async function browserIcon(url) {
+  const read = async (page) => new Uint8Array(await (await fetch(faviconUrl(page, STORED))).arrayBuffer());
   try {
     blankIcon ??= await read("https://never-visited.invalid/");
     const icon = await read(url);
@@ -227,6 +242,21 @@ export async function browserIcon(url) {
   } catch {
     return null;
   }
+}
+
+
+// BROWSER ICON URL FINDER
+// Finds the URL of the browser's icon for a page at the size it was kept, or ""
+// when it has none.
+export async function browserIconUrl(page) {
+  const icon = await browserIcon(page);
+  if (!icon) return "";
+  const context = new OffscreenCanvas(STORED, STORED).getContext("2d", { willReadFrequently: true });
+  context.drawImage(await createImageBitmap(icon), 0, 0);
+  const pixels = new Uint32Array(context.getImageData(0, 0, STORED, STORED).data.buffer);
+  // Every pixel twice each way means that only a 16 pixel icon was kept.
+  const doubled = pixels.every((pixel, i) => pixel === pixels[i - i % 2 - (Math.floor(i / STORED) % 2) * STORED]);
+  return faviconUrl(page, doubled ? STORED / 2 : STORED);
 }
 
 

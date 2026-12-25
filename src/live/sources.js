@@ -25,12 +25,21 @@ export function ownKey(tile) {
 }
 
 
+// ICON KEY FINDER
+// Finds the live key of the icon for a website tile that keeps none, or "".
+export function iconKey(tile) {
+  if (tileKind(tile) !== "url" || tile.image || tile.siteIcon || !/^https?:/.test(tileTarget(tile))) return "";
+  // Only the site is named, so that no page visited is left in what is stored.
+  return `icon:${new URL(tileTarget(tile)).origin}/`;
+}
+
+
 // LIVE KEY LISTER
-// Lists every live key a tile shows, none while its live content is off.
+// Lists every live key a tile shows, only its icon's while its live content is
+// off.
 export function liveKeys(tile) {
-  if (!tile.live) return [];
   const feeds = tile.feeds.filter((feed) => feed.on).map((feed) => feedKey(feed.url));
-  return [ownKey(tile), ...feeds].filter(Boolean);
+  return [iconKey(tile), ...(tile.live ? [ownKey(tile), ...feeds] : [])].filter(Boolean);
 }
 
 

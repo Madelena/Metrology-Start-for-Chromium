@@ -4,14 +4,13 @@
 // Finds the picture or drawing that stands for a tile, and the names of tiles
 // and groups.
 
-import { faviconUrl } from "../live/browser.js";
 import { zoneCity } from "../live/clock.js";
 import { liveEntry } from "../live/scheduler.js";
-import { browserIcon, drawPicture, siteFallbackName } from "../live/site.js";
-import { ownKey } from "../live/sources.js";
+import { browserIconUrl, drawPicture, siteFallbackName } from "../live/site.js";
+import { iconKey, ownKey } from "../live/sources.js";
 import { blendRemedy, contrastWithWhite, faintAsGlass } from "../model/color.js";
 import { tileKind, tileTarget } from "../model/layout.js";
-import { pictureUrl } from "../model/store.js";
+import { pictureUrl, readLive } from "../model/store.js";
 import { t } from "../text.js";
 import { el } from "./dom.js";
 import { icon } from "./icons.js";
@@ -21,6 +20,7 @@ const DRAWN = { calendar: "calendar", weather: "partlyDay", clock: "clock" };
 const GROUP_ICONS = { topsites: "star", bookmarks: "folder", recent: "history" };
 
 const browserIcons = new Map();
+const sharpIcons = new WeakMap();
 const iconPixels = new Map();
 
 
@@ -66,12 +66,12 @@ export const groupIcon = ({ source }) => GROUP_ICONS[source.split(":", 1)[0]] ??
 export function tileIcon(tile, look = iconLook(tile)) {
   const kind = tileKind(tile);
   const box = el("span", { class: "tile-icon", "aria-hidden": "true" });
-  const address = tile.image || tile.siteIcon;
   if (DRAWN[kind] && !tile.image) {
     box.append(icon(DRAWN[kind]));
   } else {
-    iconSource(address, tileTarget(tile)).then(async (src) => {
-      const shown = src && await iconClass(src, look);
+    iconSource(tile).then(async (src) => {
+      const drawn = src && await iconClass(src, look);
+      const shown = src.includes("/_favicon/") ? `${drawn} stored` : drawn;
       const letter = () => el("span", { class: "letter", text: [...tileName(tile)][0]?.toUpperCase() ?? "" });
       box.replaceChildren(src
         ? el("img", { src, alt: "", draggable: false, class: shown, onerror: () => box.replaceChildren(letter()) })
@@ -83,14 +83,20 @@ export function tileIcon(tile, look = iconLook(tile)) {
 
 
 // ICON SOURCE FINDER
-// Finds a URL for a tile's picture, falling back to the browser's icon for the
-// site and then to "".
-async function iconSource(address, page) {
+// Finds a URL for a tile's picture, falling back to the icon read from its
+// site, the browser's small one, and then "".
+async function iconSource(tile) {
+  const address = tile.image || tile.siteIcon, page = tileTarget(tile);
   const kept = address && await pictureUrl(address);
   if (kept || !/^https?:/.test(page)) return kept;
-  if (!browserIcons.has(page)) {
-    browserIcons.set(page, browserIcon(page).then((found) => (found ? faviconUrl(page, 64) : "")));
+  const key = iconKey(tile);
+  // Read here too, as the small icon would show first until it is tracked.
+  const sharp = key && (liveEntry(key).data ?? (await readLive(key))?.data)?.icon;
+  if (sharp) {
+    if (!sharpIcons.has(sharp)) sharpIcons.set(sharp, URL.createObjectURL(sharp));
+    return sharpIcons.get(sharp);
   }
+  if (!browserIcons.has(page)) browserIcons.set(page, browserIconUrl(page));
   return browserIcons.get(page);
 }
 

@@ -12,18 +12,20 @@ import { fetchBing } from "./bing.js";
 import { LiveError } from "./http.js";
 import { canRead } from "./permissions.js";
 import { fetchFeed } from "./rss.js";
-import { addColors } from "./site.js";
+import { addColors, fetchSharpIcon } from "./site.js";
 import { fetchWeather } from "./weather.js";
 
 const MINUTE = 60 * 1000;
 const RETRY = 5 * MINUTE;
 
 // How each kind of live key, "kind:target", is fetched, and how long it lasts.
-// Those with a `site` need permission to read it. The browser's own lists are
-// never stored, so nothing about them is left behind.
+// Those with a `site` need permission to read it, and a `quiet` one says
+// nothing without it. The browser's own lists are never stored, so nothing
+// about them is left behind.
 const SOURCES = {
   rss: { lasts: 15 * MINUTE, site: true, fetch: fetchFeed },
   ics: { lasts: 15 * MINUTE, site: true, fetch: fetchCalendar },
+  icon: { lasts: 7 * 24 * 60 * MINUTE, retry: 60 * MINUTE, site: true, quiet: true, fetch: fetchSharpIcon },
   weather: { lasts: 30 * MINUTE, fetch: fetchWeather },
   bing: { lasts: 60 * MINUTE, site: true, fetch: fetchBing },
   bookmarks: { lasts: 60 * MINUTE, local: true, fetch: (folder) => fetchList("bookmarks", folder).then(addColors) },
@@ -83,8 +85,8 @@ function show(key, entry) {
 // AGE CHECKER
 // Checks whether an entry is old enough to fetch again.
 function isOld(key, entry) {
-  const { lasts } = sourceOf(key).source;
-  if (entry.failed) return Date.now() - entry.failed > (entry.reason === "permission" ? 0 : RETRY);
+  const { lasts, retry = RETRY } = sourceOf(key).source;
+  if (entry.failed) return Date.now() - entry.failed > (entry.reason === "permission" ? 0 : retry);
   return Date.now() - (entry.fetched ?? 0) > lasts;
 }
 
@@ -97,6 +99,8 @@ export async function refresh(key, force = false) {
     return;
   }
   if (!force && !isOld(key, liveEntry(key))) return;
+  const { source, target } = sourceOf(key);
+  if (source.quiet && !await canRead(target)) return;
   busy.add(key);
   try {
     if (sourceOf(key).source.local) {

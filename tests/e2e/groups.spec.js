@@ -113,3 +113,29 @@ test("a closed tab comes back from its tile", async ({ start, shared, site }) =>
   await closed.click();
   await expect.poll(async () => (await back).url()).toBe(site.url);
 });
+
+test.describe("the icons of a group that fills itself", () => {
+  test.use({ layout: { groups: [{ name: "Saved", source: "bookmarks:", size: 1, tiles: [] }] } });
+
+  test("come from a site that may be read, and are kept", async ({ start, site }) => {
+    await start.evaluate(async (url) => {
+      const [{ children: [bar] }] = await chrome.bookmarks.getTree();
+      await chrome.bookmarks.create({ parentId: bar.id, title: "Fixture", url: url + "story/1?from=here" });
+    }, site.url);
+    const picture = start.locator(".tile .tile-icon img").first();
+    await expect(picture).toHaveAttribute("src", /^blob:/);
+    const keys = () => start.evaluate(() => new Promise((done) => {
+      indexedDB.open("metrology-start").onsuccess = ({ target: { result } }) => {
+        result.transaction("live").objectStore("live").getAllKeys().onsuccess = ({ target }) => done(target.result);
+      };
+    }));
+    await expect.poll(keys).toEqual(["icon:" + site.url]);
+    site.hits.length = 0;
+    await start.reload();
+    await expect(picture).toHaveAttribute("src", /^blob:/);
+    expect(site.hits).toEqual([]);
+    await start.locator(".group-name").click({ button: "right" });
+    await start.getByRole("menuitem", { name: "Customize..." }).click();
+    await expect(start.getByRole("button", { name: "Allowed" })).toBeDisabled();
+  });
+});

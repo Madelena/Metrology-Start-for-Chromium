@@ -118,6 +118,8 @@
 /* STATIC FACE */
 .tile-icon { display: grid; place-items: center; flex: none; width: var(--icon); height: var(--icon); }
 .tile-icon > * { width: 100%; height: 100%; object-fit: contain; }
+/* The browser only keeps small icons, which blur when enlarged. */
+.tile-icon > .stored { max-width: var(--dim-icon-stored); max-height: var(--dim-icon-stored); }
 /* Icons that would blend into the tile, found by src/view/tile-icon.js. */
 .glyph.light { filter: brightness(0) invert(1); }
 .glyph.dark { filter: brightness(0); }

@@ -4,8 +4,9 @@
 // The dialog with every option of one group, above all what fills it.
 
 import { listFolders } from "../live/browser.js";
-import { askForFeature, FEATURES } from "../live/permissions.js";
+import { askForFeature, askToRead, canRead, FEATURES } from "../live/permissions.js";
 import { refreshKind } from "../live/scheduler.js";
+import { iconKey } from "../live/sources.js";
 import { setSource } from "../model/edit.js";
 import { SIZE_NAMES, TILE_COUNTS, tileKind } from "../model/layout.js";
 import { edit, getLayout, holdOtherTabs, setLayout } from "../state.js";
@@ -67,10 +68,29 @@ function fillRows(rows, group, alter, again) {
     TILE_COUNTS.map((n) => [n, n]), group.count, (n) => alter((found) => (found.count = Number(n)))) });
   rows.row({ label: t("tileSize"), control: dropdown(
     SIZE_NAMES.map((name, size) => [size, t("size_" + name)]), group.size, (size) => alter((found) => (found.size = Number(size)))) });
+  iconRow(rows, group, again);
   if (group.hidden.length) {
     rows.row({ label: t("removedTiles"), note: count("tilesRemoved", group.hidden.length),
       control: button(t("showAgain"), () => alter((found) => (found.hidden = []), true)) });
   }
+}
+
+
+// ICON ROW ADDER
+// Adds the button that asks to read the icons of the group's sites, as the
+// browser only keeps small ones.
+function iconRow(rows, group, again) {
+  const urls = [...new Set(group.tiles.map(iconKey).filter(Boolean).map((key) => key.slice(5)))];
+  if (!urls.length) return;
+  const allow = button(t("allowAccess"), async () => await askToRead(urls) && again());
+  rows.row({ label: t("siteIcons"), note: t("siteIconsNote"), control: allow });
+  Promise.all(urls.map(canRead)).then((allowed) => {
+    if (!allowed.every(Boolean)) return;
+    allow.disabled = true;
+    allow.textContent = t("allowed");
+    // The row named the button by the text it had.
+    allow.ariaLabel = `${t("allowed")}, ${t("siteIcons")}`;
+  });
 }
 
 
