@@ -33,8 +33,10 @@ export function customizeStart() {
     release();
   };
   // Makes a function that sets an option, rebuilding the rows that go by it.
+  // An option that names a group of rows opens it, to show what goes with it.
   const set = (option, refill = false) => (value) => {
     edit((layout) => (layout[option] = value), { save: false });
+    if (["tileStyle", "background", "scroll"].includes(option)) card.open.add(option);
     if (refill) card.refill();
   };
   // Closes this dialog, keeping what it changed, before another one opens.
@@ -53,8 +55,8 @@ export function customizeStart() {
       lookRows(rows, layout, set, leave);
       tileRows(rows, layout, set);
       rows.heading(t("backup"));
-      rows.row({ label: t("export"), note: t("exportNote"), control: button(t("exportButton"), () => exportLayout(calendars)) });
-      rows.row({ label: t("includeCalendars"), note: t("includeCalendarsNote"), control: checkbox(calendars, (on) => (calendars = on)) });
+      rows.group({ key: "export", label: t("export"), note: t("exportNote"), control: button(t("exportButton"), () => exportLayout(calendars)) },
+        (inner) => inner.row({ label: t("includeCalendars"), note: t("includeCalendarsNote"), control: checkbox(calendars, (on) => (calendars = on)) }));
       rows.row({ label: t("import"), note: t("importNote"), control: button(t("importButton"), leave(importLayout)) });
       rows.row({ label: t("resetStart"), note: t("resetStartNote"), control: button(t("resetButton"), leave(resetLayout)) });
       rows.heading(t("about"));
@@ -67,7 +69,6 @@ export function customizeStart() {
 // LOOK ROW ADDER
 // Adds the rows for the tile style, theme, colors and background.
 function lookRows(rows, layout, set, leave) {
-  const fluent = layout.tileStyle === "fluent";
   rows.heading(t("appearance"));
   rows.row({ label: t("searchPosition"), control: dropdown(
     [["left", t("left")], ["center", t("center")], ["right", t("right")]], layout.searchPosition, set("searchPosition", true)) });
@@ -75,26 +76,39 @@ function lookRows(rows, layout, set, leave) {
   rows.row({ label: t("pageTitle"), note: t(hidden ? "pageTitleHidden" : "pageTitleNote"), disabled: hidden, control: textBox({
     value: layout.title, placeholder: t("defaultTitle"), commit: (text) => void set("title")(text.trim().slice(0, 60)),
   }) });
-  rows.row({ label: t("tileStyle"), control: dropdown(
-    [["metro", "Metro"], ["fluent", "Fluent"]], layout.tileStyle, set("tileStyle", true)) });
-  if (fluent) {
+  rows.group({ key: "tileStyle", label: t("tileStyle"), control: dropdown(
+    [["metro", "Metro"], ["fluent", "Fluent"]], layout.tileStyle, set("tileStyle", true)) },
+  (inner) => tileStyleRows(inner, layout, set, leave));
+  rows.row({ label: t("iconStyle"), control: dropdown(
+    [["color", t("iconColor")], ["glass", t("glass")]], layout.iconStyle, set("iconStyle")) });
+  rows.row({ label: t("theme"), control: dropdown(
+    [["automatic", t("automatic")], ["light", t("light")], ["dark", t("dark")]], layout.theme, set("theme")) });
+  rows.row({ label: t("accentColor"), below: true, control: colors(layout.accent, set("accent", true)) });
+  rows.group({ key: "background", label: t("background"), control: dropdown(
+    [["flat", t("flatColor")], ["picture", t("picture")], ["acrylic", t("acrylic")]], layout.background, (value) => {
+      if (value !== "flat" && !layout.backgroundPicture) set("backgroundPicture")("wallpaper:" + WALLPAPERS[0]);
+      set("background", true)(value);
+    }) }, (inner) => backgroundRows(inner, layout, set));
+}
+
+
+// TILE STYLE ROW ADDER
+// Adds the options of the tile style, of which some are Fluent's alone.
+function tileStyleRows(rows, layout, set, leave) {
+  if (layout.tileStyle === "fluent") {
     rows.row({ label: t("tileBackplate"), note: t("tileBackplateNote"), control: toggle(layout.tileBackplate, set("tileBackplate")) });
     if (layout.background === "picture") {
       rows.row({ label: t("tileBlur"), note: t("tileBlurNote"), control: toggle(layout.tileBlur, set("tileBlur")) });
     }
   }
-  rows.row({ label: t("iconStyle"), control: dropdown(
-    [["color", t("iconColor")], ["glass", t("glass")]], layout.iconStyle, set("iconStyle")) });
   rows.row({ label: t("siteColors"), note: t("siteColorsNote"), control: toggle(layout.siteColors, set("siteColors")) });
   rows.row({ label: t("updateColors"), note: t("updateColorsNote"), control: button(t("update"), leave(refreshSiteColors)) });
-  rows.row({ label: t("theme"), control: dropdown(
-    [["automatic", t("automatic")], ["light", t("light")], ["dark", t("dark")]], layout.theme, set("theme")) });
-  rows.row({ label: t("accentColor"), below: true, control: colors(layout.accent, set("accent", true)) });
-  rows.row({ label: t("background"), control: dropdown(
-    [["flat", t("flatColor")], ["picture", t("picture")], ["acrylic", t("acrylic")]], layout.background, (value) => {
-      if (value !== "flat" && !layout.backgroundPicture) set("backgroundPicture")("wallpaper:" + WALLPAPERS[0]);
-      set("background", true)(value);
-    }) });
+}
+
+
+// BACKGROUND ROW ADDER
+// Adds the options of the background chosen.
+function backgroundRows(rows, layout, set) {
   if (layout.background === "flat") {
     colorRows(rows, layout.backgroundColor, t("backgroundColor"), t("matchTheme"), layout.accent, set("backgroundColor", true));
     return;
@@ -145,17 +159,24 @@ function pictureRows(rows, layout, set) {
 // TILE ROW ADDER
 // Adds the rows for how the tiles are laid out and move.
 function tileRows(rows, layout, set) {
-  const vertical = layout.scroll === "vertical";
   rows.heading(t("tiles"));
-  rows.row({ label: t("scrollDirection"), note: t("scrollDirectionNote"), control: dropdown(
-    [["horizontal", t("horizontal")], ["vertical", t("vertical")]], layout.scroll, set("scroll", true)) });
-  rows.row({ label: t("groupColumns"), note: t(vertical ? "groupColumnsNote" : "onlyVertical"), disabled: !vertical,
-    control: dropdown([1, 2, 3, 4, 5, 6].map((n) => [n, n]), layout.columns, (n) => set("columns")(Number(n))) });
-  rows.row({ label: t("tilesPerGroup"), note: vertical ? "" : t("onlyVertical"), disabled: !vertical, control: dropdown(
-    [[6, t("mediumTiles", 3)], [8, t("mediumTiles", 4)]], layout.cells,
-    (cells) => edit((next) => setCells(next, Number(cells)), { save: false })) });
+  const scroll = { label: t("scrollDirection"), note: t("scrollDirectionNote"), control: dropdown(
+    [["horizontal", t("horizontal")], ["vertical", t("vertical")]], layout.scroll, set("scroll", true)) };
+  if (layout.scroll === "horizontal") rows.row(scroll);
+  else rows.group({ key: "scroll", ...scroll }, (inner) => columnRows(inner, layout, set));
   rows.row({ label: t("liveTileAnimation"), control: dropdown(
     [["slide", t("slide")], ["flip", t("flip")]], layout.liveTileAnimation, set("liveTileAnimation")) });
+}
+
+
+// COLUMN ROW ADDER
+// Adds the options that only a vertical layout has.
+function columnRows(rows, layout, set) {
+  rows.row({ label: t("groupColumns"), note: t("groupColumnsNote"),
+    control: dropdown([1, 2, 3, 4, 5, 6].map((n) => [n, n]), layout.columns, (n) => set("columns")(Number(n))) });
+  rows.row({ label: t("tilesPerGroup"), control: dropdown(
+    [[6, t("mediumTiles", 3)], [8, t("mediumTiles", 4)]], layout.cells,
+    (cells) => edit((next) => setCells(next, Number(cells)), { save: false })) });
 }
 
 

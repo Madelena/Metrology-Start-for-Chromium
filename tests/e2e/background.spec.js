@@ -78,6 +78,7 @@ for (const scroll of ["horizontal", "vertical"]) {
 
 test("every wallpaper can be chosen", async ({ start }) => {
   await customize(start);
+  await start.getByRole("button", { name: "More options for Background" }).click();
   for (const name of ["Ridges", "Garden", "Facets", "Orbits", "Ribbons"]) {
     await start.getByRole("button", { name, exact: true }).click();
     await expect(start.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -87,6 +88,7 @@ test("every wallpaper can be chosen", async ({ start }) => {
 
 test("Bing's picture shows with its credit, and is fetched once", async ({ start, shared }) => {
   await customize(start);
+  await start.getByRole("button", { name: "More options for Background" }).click();
   await start.getByRole("combobox", { name: "Background picture" }).selectOption({ label: "Bing daily wallpaper" });
   const credit = start.locator("#credit");
   await expect(credit).toHaveText("Lake at dawn (\u00a9 Fixture)");

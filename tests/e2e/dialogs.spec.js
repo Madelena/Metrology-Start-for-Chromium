@@ -118,6 +118,30 @@ test("tile style, theme and scroll direction switch live and stay", async ({ sta
   await expect(root).toHaveAttribute("data-theme", "light");
 });
 
+test("options sit in groups, which open when their row changes", async ({ start }) => {
+  await customizeStart(start);
+  const option = (role, name) => start.getByRole(role, { name, exact: true });
+  await expect(option("switch", "Website colors")).toBeHidden();
+  await expect(option("switch", "Tile backplate")).toBeHidden();
+  await option("combobox", "Tile style").selectOption("fluent");
+  await expect(option("switch", "Website colors")).toBeVisible();
+  await expect(option("switch", "Tile backplate")).toBeVisible();
+
+  await expect(option("combobox", "Background picture")).toBeHidden();
+  await option("combobox", "Background").selectOption("picture");
+  await expect(option("combobox", "Background picture")).toBeVisible();
+  await expect(option("switch", "Tile blur")).toBeVisible();
+
+  await expect(option("combobox", "Group columns")).toHaveCount(0);
+  await option("combobox", "Scroll direction").focus();
+  await option("combobox", "Scroll direction").selectOption("vertical");
+  await expect(option("combobox", "Scroll direction")).toBeFocused();
+  await expect(option("combobox", "Group columns")).toBeVisible();
+  await expect(option("combobox", "Tiles per group")).toBeVisible();
+  await option("combobox", "Scroll direction").selectOption("horizontal");
+  await expect(option("combobox", "Group columns")).toHaveCount(0);
+});
+
 test("Escape in Customize Metrology Start puts the look back", async ({ start }) => {
   await customizeStart(start);
   await start.getByRole("combobox", { name: "Tile style" }).selectOption("fluent");

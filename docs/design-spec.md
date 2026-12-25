@@ -79,19 +79,17 @@ Layers move 1/3, 2/3 and all of the way, which is 35% of how far the tiles scrol
 | Live tile 3D flip (`TurnFaces`) | 700ms, out `cubic-bezier(.32,0,.67,0)`, in `cubic-bezier(.33,1,.68,1)` |
 | Next face (`FlipDelay`) | after 6s plus up to 4s at random, first after 2 to 8s |
 | Tiles pushed by a drag | 200ms |
-| Page opening, Metro | 350ms, `cubic-bezier(.1,.9,.2,1)`, from 80px to the right at .9 scale, starting up to 250ms later toward the right |
-| Page opening, Fluent | 400ms, the same curve, from 48px below, up to 120ms later |
-| Launching a tile, Metro | 450ms, `cubic-bezier(.45,0,.15,1)`, turning over; the page is asked for after 300ms |
-| Launching a tile, Fluent | 350ms, `cubic-bezier(.2,.8,.2,1)`; the page is asked for after 200ms |
+| Page opening | 350ms, `cubic-bezier(.1,.9,.2,1)`, from 80px to the right at .9 scale, starting up to 250ms later toward the right |
+| Launching a tile | 450ms, `cubic-bezier(.45,0,.15,1)`, turning over; the page is asked for after 300ms |
 | The other tiles on a launch | 200ms, to .9 scale and clear |
 
-Metrology Start has neither the opening nor the launch; both follow how newMetroTab moved, written from scratch.
+Both tile styles move the same way. Metrology Start has neither the opening nor the launch; both follow how newMetroTab moved, written from scratch.
 
 With reduced motion, all of these are instant.
 
 ## Settings card
 
-`BuildSettingsCard`, `SettingsRow`. Title 20px semibold. Two panes from 840px wide, with a 232px preview, else a 140px preview above the rows. Rows are at least 64px tall and 4px apart, with labels at 14px and descriptions at 12px, 70%. Card fill #2B2B2B dark, #F9F9F9 light, over a 30% black scrim.
+`BuildSettingsCard`, `SettingsRow`. Title 20px semibold. Two panes from 840px wide, with a 232px preview, else a 140px preview above the rows. Rows are at least 64px tall and 4px apart, with labels at 14px and descriptions at 12px, 70%. Card fill #2B2B2B dark, #F9F9F9 light, over a 30% black scrim. Options that depend on another sit in an expandable group under it, closed at first, as in Windows 11 Settings.
 
 ## Tile shade
 

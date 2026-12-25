@@ -31,11 +31,13 @@ test.describe("a website tile", () => {
 
   test("takes its site's color when updated, unless Website colors is off", async ({ start }) => {
     await customizeStart(start);
+    await start.getByRole("button", { name: "More options for Tile style" }).click();
     await start.getByRole("button", { name: "Update website colors" }).click();
     await expect(start.locator("#toast")).toContainText("1 website color found");
     await expect.poll(() => fill(start)).toBe(PURPLE);
     expect((await savedLayout(start)).groups[0].tiles[0].siteColor).toBe("#7a1fa2");
     await customizeStart(start);
+    await start.getByRole("button", { name: "More options for Tile style" }).click();
     await start.getByRole("switch", { name: "Website colors" }).click();
     await expect.poll(() => fill(start)).toBe(BLUE);
   });
@@ -73,6 +75,7 @@ test.describe("an icon", () => {
     await customizeStart(start);
     await start.getByRole("combobox", { name: "Icon style" }).selectOption("Glass");
     await expect.poll(classes).toEqual(["glyph light", "glass light", "glyph light"]);
+    await start.getByRole("button", { name: "More options for Tile style" }).click();
     await start.getByRole("switch", { name: "Website colors" }).click();
     await start.getByRole("combobox", { name: "Tile style" }).selectOption("Fluent");
     await start.getByRole("button", { name: "OK", exact: true }).click();

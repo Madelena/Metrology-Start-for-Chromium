@@ -145,7 +145,8 @@ class Rows {
     if (status) this.card.statuses.push({ node: noteNode, read: status });
     controls.forEach((node, i) => {
       for (const input of node.matches("input, select, button") ? [node] : node.querySelectorAll("input, select, button")) {
-        input.dataset.id ??= `${label} ${i} ${input.value}`.trim();
+        // Only a button's value stays the same when the row is used.
+        input.dataset.id ??= `${label} ${i} ${input.tagName === "BUTTON" ? input.value || input.textContent : input.type}`;
         if (!input.textContent || input.tagName === "SELECT") input.ariaLabel ??= label;
         else if (input.tagName === "BUTTON") input.ariaLabel ??= `${input.textContent}, ${label}`;
         if (disabled) input.disabled = true;

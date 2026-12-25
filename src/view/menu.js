@@ -25,11 +25,9 @@ export function openMenu(items, { x, y, owner = document.activeElement }) {
   place(box, x, y);
   open = { box, owner, sub: null };
   box.querySelector("button:enabled")?.focus({ focusVisible: false });
-  setTimeout(() => {
-    addEventListener("pointerdown", outside, true);
-    addEventListener("blur", closeMenu);
-    addEventListener("resize", closeMenu);
-  });
+  addEventListener("pointerdown", outside, true);
+  addEventListener("blur", closeMenu);
+  addEventListener("resize", closeMenu);
 }
 
 
