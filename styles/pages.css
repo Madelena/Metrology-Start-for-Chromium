@@ -39,8 +39,7 @@
 /* The willow is the fifth tone, its birds the fourth, and the rest is cloud. */
 :root:not([data-theme="light"]) .willow { --tone1: 28%; --tone2: 33%; --tone3: 20%; --tone4: 58%; --tone5: 43%; }
 :root[data-theme="light"] .willow { --tone1: 16%; --tone2: 21%; --tone3: 8%; --tone4: 48%; --tone5: 32%; }
-/* The tubes are the middle tones, the first tone parts them, and the fifth draws
-   their faces. */
+/* The tubes are the middle tones, and the fifth draws their faces. */
 :root:not([data-theme="light"]) .cute { --tone1: 24%; --tone2: 30%; --tone3: 36%; --tone4: 43%; --tone5: 12%; }
 :root[data-theme="light"] .cute { --tone1: 12%; --tone2: 17%; --tone3: 23%; --tone4: 30%; --tone5: 60%; }
 /* Buildings darken as they near, and the fifth tone lights their windows. */

@@ -696,7 +696,7 @@ function cute() {
     })),
     cat: (x, y, w) => [-1, 1].map((way) => {
       const ear = (size) => {
-        const [out, tip, back] = [[0.5, 0.02], [0.45, -0.66], [0.04, -0.42]].map(([far, up]) => [x + way * w * mix(0.33, far, size), y + w * mix(-0.34, up, size)]);
+        const [out, tip, back] = [[0.5, 0.02], [0.5, -0.68], [0.04, -0.42]].map(([far, up]) => [x + way * w * mix(0.33, far, size), y + w * mix(-0.34, up, size)]);
         return `M${at(out)}L${at([0, 1].map((i) => mix(out[i], tip[i], 0.86)))}Q${at(tip)} ${at([0, 1].map((i) => mix(back[i], tip[i], 0.82)))}L${at(back)}Z`;
       };
       return { d: ear(1), inner: ear(0.5) };
@@ -713,40 +713,35 @@ function cute() {
       return { d: ear(1), inner: ear(0.6), horn };
     }),
   };
-  // A face: two eyes, far apart, blushing cheeks and a small mouth.
+  // A face: two eyes, far apart, blushing cheeks and a half-circle mouth.
   const face = (kind, x, y, w) => {
-    const low = y + w * 0.01, smile = (from, to, deep) => `M${at([x + from * w, low + w * 0.09])}q${(to - from) * w / 2} ${deep * w} ${(to - from) * w} 0`;
+    const low = y + w * 0.01, smile = (from, to) => `M${at([x + from * w, low + w * 0.09])}a${(to - from) * w / 2} ${(to - from) * w / 2} 0 0 0 ${(to - from) * w} 0`;
     const twice = ["cat", "bunny", "mouse"].includes(kind);
     return [
       { tone: 5, d: [-1, 1].map((way) => oval(x + way * w * 0.34, low + w * 0.1, w * 0.075, w * 0.045)).join(""), opacity: 0.22 },
-      { tone: 5, d: [-1, 1].map((way) => circle(x + way * w * 0.23, low, w * 0.056)).join("") + (twice ? "" : oval(x, low + w * 0.05, w * 0.055, w * 0.038)) },
-      { tone: 5, d: twice ? smile(-0.09, 0, 0.09) + smile(0, 0.09, 0.09) : smile(-0.06, 0.06, 0.09), width: Math.max(2, w * 0.028) },
+      { tone: 5, d: [-1, 1].map((way) => circle(x + way * w * 0.23, low, w * 0.056)).join("") + (twice ? "" : oval(x, low + w * 0.03, w * 0.055, w * 0.038)) },
+      { tone: 5, d: twice ? smile(-0.09, 0) + smile(0, 0.09) : smile(-0.055, 0.055), width: Math.max(2, w * 0.028) },
     ];
   };
   // A tube through square turns. `over` lists the straight runs, from the first
   // at 0, that pass over the tubes drawn after it.
   const tube = (kind, tone, wide, corners, over = []) => {
-    const last = corners.length - 1, [x, top] = corners[last], y = top + wide / 2, gap = Math.max(9, wide * 0.13), r = wide * 0.5 + 16;
+    const last = corners.length - 1, [x, top] = corners[last], y = top + wide / 2, r = wide * 0.5 + 16;
     const near = (from, to) => {
       const long = Math.hypot(to[0] - from[0], to[1] - from[1]), far = Math.min(r, long / 2) / long;
       return [0, 1].map((i) => mix(from[i], to[i], far));
     };
     const d = `M${at(corners[0])}${corners.slice(1, -1).map((here, i) => `L${at(near(here, corners[i]))}Q${at(here)} ${at(near(here, corners[i + 2]))}`).join("")}L${at([x, y])}`;
-    const parts = ears[kind](x, y, wide), outline = parts.map((part) => part.d).join("");
+    const parts = ears[kind](x, y, wide);
     const horns = parts.map((part) => part.horn ?? "").join("");
     return {
       drawn: [
-        { tone: 1, d, width: wide + gap * 2 }, ...outline ? [{ tone: 1, d: outline, width: gap * 2 }] : [],
-        ...horns ? [{ tone: 1, d: horns, width: wide * 0.07 + gap * 2 }, { tone, d: horns, width: wide * 0.07 }] : [],
-        { tone, d, width: wide }, ...outline ? [{ tone, d: outline }] : [],
+        ...horns ? [{ tone, d: horns, width: wide * 0.07 }] : [], { tone, d, width: wide }, { tone, d: parts.map((part) => part.d).join("") },
         { tone: 5, d: parts.map((part) => part.inner).join(""), opacity: 0.22 }, ...face(kind, x, y, wide),
       ],
-      again: over.flatMap((i) => {
+      again: over.map((i) => {
         const [a, b] = [near(corners[i], corners[i + 1]), near(corners[i + 1], corners[i])], across = a[0] === b[0] ? [1, 0] : [0, 1];
-        const along = [across[1] * Math.sign(b[0] - a[0]), across[0] * Math.sign(b[1] - a[1])];
-        // The fill runs a little past the gaps beside it, so no seam shows.
-        const run = (half, past) => polygon([a, b, b, a].map((end, k) => end.map((n, axis) => n + across[axis] * (k < 2 ? half : -half) + along[axis] * (k % 3 ? past : -past))));
-        return [{ tone: 1, d: run(wide / 2 + gap, 0) }, { tone, d: run(wide / 2, 1.5) }];
+        return { tone, d: polygon([a, b, b, a].map((end, k) => end.map((n, axis) => n + across[axis] * (k < 2 ? wide : -wide) / 2))) };
       }),
     };
   };
@@ -768,7 +763,7 @@ function cute() {
       ["bear", 3, 74, [[1135, foot], [1135, 590], [1010, 590], [1010, 425]]],
       ["puppy", 3, 112, [[1640, foot], [1640, 800], [1490, 800], [1490, 480]], [0]],
       ["bunny", 4, 70, [[1400, foot], [1400, 940], [1760, 940], [1760, 450]]],
-      ["cat", 3, 54, [[1230, foot], [1230, 985], [763, 985], [763, 790]]],
+      ["cat", 2, 54, [[1230, foot], [1230, 985], [763, 985], [763, 790]]],
       ["puppy", 4, 70, [[1311, foot], [1311, 880]]],
     ),
     layer(
