@@ -16,7 +16,7 @@
 :root, .preview-tile {
   --type: calc(var(--u) * var(--text-scale));
 
-  --size-page-title: calc(32 * var(--type));    /* "Start" */
+  --size-page-title: calc(32 * var(--type));    /* "new tab" */
   --size-group: calc(14 * var(--type));         /* group names */
   --size-tiny: calc(9 * var(--type));           /* headlines on Small tiles */
   --size-caption: calc(12 * var(--type));       /* tile names, live text */
