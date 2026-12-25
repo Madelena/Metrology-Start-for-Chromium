@@ -9,7 +9,7 @@ import { addTile, findTile, moveTile, pinTile, removeGroup, removeTile, resizeTi
 import { SIZE_NAMES, tileKind } from "../model/layout.js";
 import { edit, getLayout } from "../state.js";
 import { t } from "../text.js";
-import { addAutoGroup, addFeedTile, addOtherTile, addSiteTile } from "./add-tile.js";
+import { addAutoGroup, addFeedTile, addSiteTile, addWidget } from "./add-tile.js";
 import { customizeGroup } from "./customize-group.js";
 import { customizeStart } from "./customize-start.js";
 import { customizeTile } from "./customize-tile.js";
@@ -19,6 +19,8 @@ import { renameGroup } from "./group-name.js";
 import { openMenu } from "./menu.js";
 import { columnsShown, focusTile, tileOrder, tileView } from "./surface.js";
 import { groupName, tileName } from "./tile-icon.js";
+import { tileLink } from "./tile.js";
+import { launchTile } from "./transitions.js";
 
 
 // THE MENU SHOWER
@@ -53,27 +55,44 @@ function tileMenu(key) {
   const { hit } = tileView(key);
   const link = hit.href ?? "";
   return [
-    { label: t("resize"), items: SIZE_NAMES.map((name, size) => ({
-      label: t("size_" + name), checked: tile.size === size,
+    ...openItems(tile),
+    { label: t("resize"), glyph: "resize", items: SIZE_NAMES.map((name, size) => ({
+      label: t("size_" + name), glyph: name, checked: tile.size === size,
       run: () => {
         edit((layout) => resizeTile(layout, key, size));
         focusTile(key);
       },
     })) },
-    { label: t("customizeMenu"), run: () => customizeTile(key) },
-    ...(tile.auto ? [{ label: t("pinToGroup"), run: () => {
+    { label: t("customizeMenu"), glyph: "customize", run: () => customizeTile(key) },
+    ...(tile.auto ? [{ label: t("pinToGroup"), glyph: "pin", run: () => {
       edit((layout) => pinTile(findTile(layout, key).tile));
       focusTile(key);
     } }] : []),
-    { label: t(tile.auto ? "removeFromGroup" : "unpin"), run: () => unpin(key) },
-    { label: t("more"), items: [
-      { label: t("openNewTab"), disabled: !link, run: () => openPage(link, true) },
-      { label: t("copyLink"), disabled: !link, run: () => copyLink(link) },
-      { label: t("moveNewGroup"), disabled: group.tiles.length < 2, run: () => {
+    { label: t(tile.auto ? "removeFromGroup" : "unpin"), glyph: tile.auto ? "remove" : "unpin", run: () => unpin(key) },
+    { label: t("more"), glyph: "more", items: [
+      { label: t("openNewTab"), glyph: "newTab", disabled: !link, run: () => openPage(link, true) },
+      { label: t("copyLink"), glyph: "link", disabled: !link, run: () => copyLink(link) },
+      { label: t("moveNewGroup"), glyph: "newGroup", disabled: group.tiles.length < 2, run: () => {
         edit((layout) => moveTile(layout, key, null));
         focusTile(key);
       } },
     ] },
+  ];
+}
+
+
+// OPEN ITEM LISTER
+// Lists the commands that open the article a feed's tile is showing, or its
+// site; none for a tile without a feed.
+function openItems(tile) {
+  if (tileKind(tile) !== "rss" && !tile.feeds.some((feed) => feed.on && !feed.url.startsWith("ics:"))) return [];
+  const view = tileView(tile.key);
+  // Read now, as the tile may turn to another headline behind the menu.
+  const { article } = view.shown, site = tileLink(tile, {});
+  return [
+    { label: t("openArticle"), glyph: "article", disabled: !article, run: () => launchTile(view, () => openPage(article)) },
+    { label: t("openSite"), glyph: "site", disabled: !site, run: () => launchTile(view, () => openPage(site)) },
+    null,
   ];
 }
 
@@ -119,14 +138,14 @@ function groupMenu(key) {
   const ways = layout.scroll === "vertical" ? ["up", "down", "left", "right"] : ["left", "right"];
   const group = layout.groups.find((found) => found.key === key);
   return [
-    { label: t("customizeMenu"), run: () => customizeGroup(key) },
-    { label: t("rename"), run: () => renameGroup(key) },
-    { label: t("moveGroup"), items: ways.map((way) => ({
-      label: t("way_" + way),
+    { label: t("customizeMenu"), glyph: "customize", run: () => customizeGroup(key) },
+    { label: t("rename"), glyph: "rename", run: () => renameGroup(key) },
+    { label: t("moveGroup"), glyph: "move", items: ways.map((way) => ({
+      label: t("way_" + way), glyph: way,
       disabled: !shiftGroup(structuredClone(layout), key, way, shown),
       run: () => edit((next) => shiftGroup(next, key, way, shown)),
     })) },
-    ...(group.source ? [{ label: t("removeGroup"), run: () => dropGroup(group) }] : []),
+    ...(group.source ? [{ label: t("removeGroup"), glyph: "delete", run: () => dropGroup(group) }] : []),
     null,
     ...addItems(key),
   ];
@@ -145,7 +164,7 @@ function dropGroup(group) {
 // START MENU LISTER
 // Lists the commands for the page, whose new tiles go in the group `key`.
 export function startMenu(key) {
-  return [{ label: t("customizeMenu"), run: customizeStart }, null, ...addItems(key)];
+  return [{ label: t("customizeMenu"), glyph: "customize", run: customizeStart }, null, ...addItems(key)];
 }
 
 
@@ -153,13 +172,13 @@ export function startMenu(key) {
 // Lists the commands that add a tile to a group, or a group after it.
 function addItems(key) {
   return [
-    { label: t("addSiteMenu"), run: () => addSiteTile(key) },
-    { label: t("addFeedMenu"), run: () => addFeedTile(key) },
-    { label: t("addOther"), items: ["calendar", "weather", "clock"].map((kind) => ({
-      label: t("kind_" + kind), run: () => addOtherTile(kind, key),
+    { label: t("addSiteMenu"), glyph: "site", run: () => addSiteTile(key) },
+    { label: t("addFeedMenu"), glyph: "article", run: () => addFeedTile(key) },
+    { label: t("addWidget"), glyph: "widget", items: ["calendar", "weather", "clock"].map((kind) => ({
+      label: t("kind_" + kind), glyph: kind, run: () => addWidget(kind, key),
     })) },
-    { label: t("addAuto"), items: Object.keys(FEATURES).map((kind) => ({
-      label: t("kind_" + kind), run: () => addAutoGroup(kind, key),
+    { label: t("addAuto"), glyph: "auto", items: Object.keys(FEATURES).map((kind) => ({
+      label: t("kind_" + kind), glyph: kind, run: () => addAutoGroup(kind, key),
     })) },
   ];
 }

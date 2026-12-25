@@ -15,6 +15,9 @@ export const SPANS = [
 // Cells across one column of a group while Scroll direction is Horizontal.
 const PACK_COLS = 4;
 
+// The most group columns there can be while Scroll direction is Vertical.
+export const MOST_COLUMNS = 6;
+
 
 // CELL STEPPER
 // Steps a tile size to its alignment: Small tiles sit on any cell, larger ones
@@ -254,6 +257,14 @@ export function stackGroups(groups, shown) {
   const columns = Array.from({ length: Math.max(1, shown) }, () => []);
   for (const g of groups) columns[Math.min(Math.max(0, g.column), columns.length - 1)].push(g);
   return columns;
+}
+
+
+// EMPTY COLUMN FINDER
+// Finds the first group column from `at` on that has no groups.
+export function emptyColumn(groups, at) {
+  while (groups.some((g) => g.column === at)) at++;
+  return at;
 }
 
 

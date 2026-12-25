@@ -17,8 +17,11 @@ const tile = (page, name) => page.locator(".tile", { hasText: name }).locator(".
 
 
 test("a tile fills the page, then opens its site here", async ({ start, site }) => {
+  // The launch is over in a moment, so the page says when it began.
+  await start.evaluate(() => new MutationObserver(() => document.getElementById("launch") && console.log("launched")).observe(document.body, { childList: true }));
+  const launched = start.waitForEvent("console", (message) => message.text() === "launched");
   await tile(start, "Old news").click();
-  await expect(start.locator("#launch")).toHaveCount(1);
+  await launched;
   await expect(start).toHaveURL(site.url + "story/1");
 });
 

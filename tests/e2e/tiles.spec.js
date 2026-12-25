@@ -96,6 +96,30 @@ test.describe("with website tiles", () => {
     await expect.poll(() => names(start)).toEqual(["bravo carol", "delta echo", "alpha"]);
   });
 
+  test("a drop slot shows where a dragged tile will land", async ({ start }) => {
+    const to = await tile(start, "echo").boundingBox();
+    await drag(start, "alpha", to.x + 60, to.y + 60);
+    const slot = start.locator(".group").nth(1).locator(".tile.slot");
+    await expect(slot).toHaveCSS("outline-style", "solid");
+    await expect(slot.locator("> .plate")).toHaveCSS("opacity", "0");
+    const shown = await slot.boundingBox();
+    await start.mouse.up();
+    await expect(start.locator(".slot")).toHaveCount(0);
+    await expect.poll(() => tile(start, "alpha").boundingBox()).toEqual(shown);
+  });
+
+  test("dropping between two groups starts one there", async ({ start }) => {
+    const [first, second] = await Promise.all([0, 1].map((i) => start.locator(".group").nth(i).boundingBox()));
+    const gap = (first.x + first.width + second.x) / 2;
+    await drag(start, "alpha", gap, first.y + 100);
+    await expect(start.locator(".slot")).toHaveCount(0);
+    const bar = await start.locator(".insert-bar").boundingBox();
+    expect(Math.abs(bar.x + bar.width / 2 - gap)).toBeLessThan(2);
+    await start.mouse.up();
+    await expect(start.locator(".insert-bar")).toHaveCount(0);
+    await expect.poll(() => names(start)).toEqual(["bravo carol", "alpha", "delta echo"]);
+  });
+
   test("dragging a group by its grip", async ({ start }) => {
     const first = start.locator(".group").first();
     await first.locator(".group-header").hover();
@@ -103,8 +127,25 @@ test.describe("with website tiles", () => {
     await start.mouse.down();
     await start.mouse.move(1200, 200, { steps: 8 });
     await expect(start.locator(".insert-bar")).toBeVisible();
+    expect(await start.evaluate(() => String(getSelection()))).toBe("");
     await start.mouse.up();
     await expect.poll(() => names(start)).toEqual(["delta echo", "alpha bravo carol"]);
+  });
+
+  test("a group's name stays under the title until its group has gone", async ({ start }) => {
+    await start.setViewportSize({ width: 280, height: 700 });
+    // The tiles and names slide in as the page opens.
+    await start.waitForFunction(() => !document.getAnimations().some((a) => a.id === "enter"));
+    // Reads where each name starts, past its padding, and where its group ends.
+    const read = () => start.evaluate(() => [...document.querySelectorAll(".group")].map((group) => [
+      group.querySelector(".group-name").getBoundingClientRect().left + 6, group.getBoundingClientRect().right,
+    ]));
+    const [[side, end]] = await read();
+    await start.locator("#surface").evaluate((node) => (node.scrollLeft = 80));
+    await expect.poll(async () => (await read())[0]).toEqual([side, end - 80]);
+    await start.locator("#surface").evaluate((node) => (node.scrollLeft = 9999));
+    await expect.poll(async () => (await read())[1][0]).toBeGreaterThanOrEqual(side);
+    expect((await read())[0][0]).toBeLessThan(side);
   });
 
   test("renaming a group in place", async ({ start }) => {
@@ -113,6 +154,23 @@ test.describe("with website tiles", () => {
     await start.keyboard.press("Enter");
     await expect(start.getByRole("button", { name: "Work" })).toBeFocused();
     expect((await savedLayout(start)).groups[0].name).toBe("Work");
+  });
+
+  test("every item in the menus has a glyph", async ({ start }) => {
+    test.skip(process.platform !== "win32", "the glyphs are in a Windows font");
+    const places = [tile(start, "alpha"), start.locator(".group-name").first(), start.locator("#page-title")];
+    for (const place of places) {
+      await place.click({ button: "right" });
+      const parents = start.locator(".menu").first().locator('[aria-haspopup="menu"]:enabled');
+      for (let i = 0; i < await parents.count(); i++) {
+        await parents.nth(i).hover();
+        await expect(start.locator(".menu")).toHaveCount(2);
+        const signs = await start.locator(".menu button").evaluateAll((items) => items.map((item) => item.querySelector(".symbol")?.textContent ?? ""));
+        expect(signs).not.toContain("");
+      }
+      await start.mouse.click(5, 5);
+      await expect(start.locator(".menu")).toHaveCount(0);
+    }
   });
 
   test("a change in one tab shows in another", async ({ start, shared }) => {
@@ -147,6 +205,41 @@ test.describe("while vertical", () => {
     await start.mouse.up();
     await expect.poll(() => names(start)).toEqual(["bravo carol", "delta echo", "alpha"]);
     expect((await savedLayout(start)).groups[2].column).toBe(1);
+  });
+
+  test("a dragged tile stays home, dimmed, while its drop slot moves", async ({ start }) => {
+    const from = await tile(start, "alpha").boundingBox();
+    const box = await tile(start, "carol").boundingBox();
+    await drag(start, "alpha", box.x + box.width + 5 + 62, box.y + 62);
+    const home = start.locator(".tile.home");
+    await expect(home).toHaveCSS("opacity", "0.5");
+    expect(await home.boundingBox()).toEqual(from);
+    await expect(start.locator(".tile.slot")).toBeVisible();
+    await start.keyboard.press("Escape");
+    await start.mouse.up();
+    await expect(start.locator(".home, .slot, .insert-bar")).toHaveCount(0);
+  });
+
+  test("a tile dropped between group columns opens a new one", async ({ start }) => {
+    const [first, second] = await Promise.all([0, 1].map((i) => start.locator(".group").nth(i).boundingBox()));
+    await drag(start, "alpha", (first.x + first.width + second.x) / 2, first.y + 100);
+    await expect(start.locator(".insert-bar")).toBeVisible();
+    await start.mouse.up();
+    await expect.poll(async () => (await savedLayout(start)).groups.map((g) => `${g.column} ${g.tiles.map((x) => x.siteName).join(" ")}`))
+      .toEqual(["0 bravo carol", "2 delta echo", "1 alpha"]);
+  });
+
+  test.describe("with more groups than columns", () => {
+    test.use({ layout: { ...sites([[["alpha", 1, 0, 0], ["bravo", 1, 0, 2]], [["carol", 1, 0, 0]], [["delta", 1, 0, 0]]]), scroll: "vertical", columns: 2 } });
+
+    test("a tile dropped between them adds one", async ({ start }) => {
+      const [first, second] = await Promise.all([0, 1].map((i) => start.locator(".group").nth(i).boundingBox()));
+      await drag(start, "alpha", (first.x + first.width + second.x) / 2, first.y + 100);
+      await start.mouse.up();
+      await expect(start.locator(".group-column")).toHaveCount(3);
+      await expect(start.locator(".group-column").nth(1).locator(".tile")).toHaveCount(1);
+      await expect(start.locator(".group-column").nth(2).locator(".group")).toHaveCount(2);
+    });
   });
 
   test("a group dropped under another joins its column", async ({ start }) => {

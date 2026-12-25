@@ -2,8 +2,9 @@
 // FACES
 // =============================================================================
 // Builds what a tile shows: its static face, and the live faces it flips
-// through. Each face is { node, label, link }, and `ask` when selecting it
-// should first ask for a permission: a site's URL, or a feature's name.
+// through. Each face is { node, label, link }, with `article` for a headline's
+// page, and `ask` when selecting it should first ask for a permission: a site's
+// URL, or a feature's name.
 
 import { busyDays, eventTime, firstWeekday, monthGrid, upcomingEvents } from "../live/calendar.js";
 import { readClock } from "../live/clock.js";
@@ -133,19 +134,22 @@ function feedFaces(tile, key, look) {
 
 
 // HEADLINE FACE MAKER
-// Makes one headline's face, whose link is its page.
+// Makes one headline's face, whose link is its page unless the tile opens its
+// site.
 function headlineFace(tile, item, look) {
   const small = tile.size === SIZE.small;
   const room = HEADLINE_ROOM[tile.size];
   const described = !small && item.description && (look.showDescription || !item.title);
   const lines = described && look.headlineLines ? Math.min(look.headlineLines, room) : room;
   const picture = item.image && (look.showPicture || small);
-  return face(tile, "headline", [
+  const made = face(tile, "headline", [
     picture && pictureLayer(tile, item.image, AUTO_SHADE),
     el("div", { class: "text" },
       item.title && el("h3", { text: item.title, style: { "--lines": lines } }),
       described && el("p", { text: item.description })),
   ], { logo: true, label: item.title || item.description, link: tile.opensSite ? "" : item.link });
+  made.article = item.link;
+  return made;
 }
 
 

@@ -6,7 +6,7 @@
 
 import { hexColor } from "./color.js";
 import { calendarUrl, webUrl } from "./links.js";
-import { isPlaced } from "./arrange.js";
+import { isPlaced, MOST_COLUMNS } from "./arrange.js";
 
 export const SIZE = { small: 0, medium: 1, wide: 2, large: 3 };
 export const SIZE_NAMES = ["small", "medium", "wide", "large"];
@@ -309,7 +309,7 @@ function readGroup(raw) {
   const saved = Array.isArray(raw?.tiles) ? raw.tiles : [];
   const lists = saved.filter((tile) => GROUP_SOURCE.test(tile?.id));
   const tiles = saved.filter((tile) => !lists.includes(tile)).map(readTile).filter(Boolean);
-  const column = clamp(raw?.column, 0, 5), name = cleanText(raw?.name);
+  const column = clamp(raw?.column, 0, MOST_COLUMNS - 1), name = cleanText(raw?.name);
   const group = newGroup(tiles, column, name, {
     source: GROUP_SOURCE.test(raw?.source) ? raw.source : "",
     count: TILE_COUNTS.includes(raw?.count) ? raw.count : DEFAULT_COUNT,
@@ -347,7 +347,7 @@ export function readLayout(raw) {
   const read = (Array.isArray(json.groups) ? json.groups : []).map(readGroup);
   const layout = {
     version: 1,
-    columns: clamp(json.columns, 1, 6, 3),
+    columns: clamp(json.columns, 1, MOST_COLUMNS, 3),
     cells: json.cells === 8 ? 8 : 6,
     accent: hexColor(json.accent) || DEFAULT_ACCENT,
     backgroundColor: cleanColor(json.backgroundColor),

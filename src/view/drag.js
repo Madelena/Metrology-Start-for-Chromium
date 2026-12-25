@@ -4,14 +4,14 @@
 // Moves tiles and groups by dragging, drawing the layout each drop would make
 // as the pointer moves.
 
-import { dropOrder } from "../model/arrange.js";
+import { dropOrder, emptyColumn, MOST_COLUMNS } from "../model/arrange.js";
 import { findTile, moveGroup, moveTile } from "../model/edit.js";
 import { edit, getLayout, holdOtherTabs } from "../state.js";
 import { t } from "../text.js";
 import { el, length } from "./dom.js";
 import { holdFaces } from "./flip.js";
 import { releaseTilt } from "./pointer.js";
-import { focusTile, groupSizes, groupView, renderSurface, rowsShown, tileView } from "./surface.js";
+import { columnsShown, focusTile, groupSizes, groupView, renderSurface, rowsShown, tileView } from "./surface.js";
 
 const START_DISTANCE = 12;
 // Shorter than the browser's own hold, which asks for the menu.
@@ -122,10 +122,11 @@ function begin() {
     key, group, lift, x, y, px: x, py: y, moved: false,
     dx: group ? -12 : box.left - x, dy: group ? -12 : box.top - y,
     base: getLayout(), hold: groupSizes(), target: null,
-    bar: group && el("div", { class: "insert-bar", hidden: true }),
+    bar: el("div", { class: "insert-bar", hidden: true }), home: null,
     release: holdOtherTabs(), frame: 0,
   };
-  document.body.append(lift, ...(drag.bar ? [drag.bar] : []));
+  document.body.append(lift, drag.bar);
+  if (!group && drag.base.scroll === "vertical") leaveHome(node);
   node.classList.add("dragging");
   holdFaces(true);
   // The pressed tile may move to another group, which would lose the pointer.
@@ -138,6 +139,18 @@ function begin() {
     drag.frame = requestAnimationFrame(step);
   };
   drag.frame = requestAnimationFrame(step);
+}
+
+
+// HOME LEAVER
+// Leaves a dimmed copy of a tile in its cell while Vertical, where the other
+// tiles do not close up behind it.
+function leaveHome(node) {
+  drag.home = node.cloneNode(true);
+  drag.home.classList.add("home");
+  drag.home.classList.remove("near");
+  drag.home.hidden = drag.home.inert = true;
+  node.parentElement.prepend(drag.home);
 }
 
 
@@ -184,18 +197,33 @@ function aim() {
   if (!target) return;
   const same = JSON.stringify(target) === JSON.stringify(drag.target);
   drag.target = target;
-  if (same) return;
-  if (drag.group) {
-    drawBar(target);
-    return;
-  }
+  if (!same && !drag.group) drawDrop(target);
+  // Drawn again even when the same, as the groups may have scrolled.
+  if (drag.group) drawBar(target);
+  else if (isGap(target)) drawBar(target.spot);
+  else drag.bar.hidden = true;
+}
+
+
+// GAP CHECKER
+// Checks whether a tile's target is a gap between groups, not a new group zone.
+const isGap = ({ group, spot }) => group === null && Boolean(spot.between || spot.before);
+
+
+// DROP DRAWER
+// Draws where a dragged tile would land: its drop slot, with the other tiles
+// making room, or the new group zone it is over.
+function drawDrop(target) {
+  const lands = target.group !== null;
   for (const zone of surface.querySelectorAll(".new-group")) {
-    zone.classList.toggle("over", target.group === null && Number(zone.dataset.column) === target.spot.column);
+    zone.classList.toggle("over", !lands && !isGap(target) && Number(zone.dataset.column) === target.spot.column);
   }
-  if (target.group === null) return;
   const next = structuredClone(drag.base);
-  moveTile(next, drag.key, target.group, { ...target.spot, collapse: false });
-  renderSurface(next, { hold: drag.hold });
+  if (lands) moveTile(next, drag.key, target.group, { ...target.spot, collapse: false });
+  // A group that shrank now would move the gap from under the pointer.
+  renderSurface(next, { hold: lands ? drag.hold : groupSizes() });
+  tileView(drag.key).el.classList.toggle("slot", lands);
+  if (drag.home) drag.home.hidden = !lands;
 }
 
 
@@ -213,6 +241,8 @@ function tileTarget() {
   for (const zone of surface.querySelectorAll(".new-group")) {
     if (inside(zone.getBoundingClientRect(), px, py)) return { group: null, spot: { column: Number(zone.dataset.column) } };
   }
+  const gap = gapTarget();
+  if (gap) return gap;
   const over = base.groups.find((group) => {
     const view = groupView(group.key);
     return view && inside(view.el.getBoundingClientRect(), px, py, length("--space-group") / 2);
@@ -227,6 +257,23 @@ function tileTarget() {
   const { tile } = findTile(base, key);
   const others = over.tiles.filter((other) => other.key !== key);
   return { group: over.key, spot: { index: dropOrder(others, tile.size, rowsShown(), row, col) } };
+}
+
+
+// GAP TARGET FINDER
+// Finds the gap beside a group column that the pointer is in, where a tile
+// starts a group, or null when there is none or no room for one more column.
+function gapTarget() {
+  const { px, base } = drag;
+  const columns = [...surface.querySelectorAll(".group-column")];
+  const boxes = columns.map((column) => column.getBoundingClientRect());
+  // The first column has no gap before it, only the edge of the page.
+  const at = boxes.findIndex((box, i) => px < box.left - (i ? 0 : length("--space-group") / 2));
+  if (at < 0 || (at && px <= boxes[at - 1].right)) return null;
+  if (base.scroll !== "vertical") return { group: null, spot: { before: columns[at].firstElementChild.dataset.key } };
+  const more = Math.min(base.columns + 1, MOST_COLUMNS);
+  const fits = emptyColumn(base.groups, at) < columnsShown(base) || columnsShown({ ...base, columns: more }) > base.columns;
+  return fits ? { group: null, spot: { column: at, between: true } } : null;
 }
 
 
@@ -253,17 +300,18 @@ function groupTarget() {
 
 
 // INSERT BAR DRAWER
-// Draws the bar where a dragged group would land.
-function drawBar({ before, column }) {
-  const vertical = drag.base.scroll === "vertical";
+// Draws the bar where a group would land: before another, at the end of a
+// column, or `between` that column and the one to its left.
+function drawBar({ before, column, between }) {
+  const vertical = drag.base.scroll === "vertical" && !between;
   const columns = [...surface.querySelectorAll(".group-column")];
   const last = vertical ? columns[column].lastElementChild : columns.at(-1).firstElementChild;
-  const box = (before ? groupView(before).el : last ?? columns[column]).getBoundingClientRect();
+  const box = (between ? columns[column] : before ? groupView(before).el : last ?? columns[column]).getBoundingClientRect();
   const gap = length(vertical ? "--space-group" : "--space-column") / 2;
-  const at = before ? (vertical ? box.top : box.left) - gap : (vertical ? box.bottom : box.right) + gap;
+  const at = before || between ? (vertical ? box.top : box.left) - gap : (vertical ? box.bottom : box.right) + gap;
   Object.assign(drag.bar.style, vertical
     ? { left: `${box.left}px`, top: `${at - 1}px`, width: `${box.width}px`, height: "2px" }
-    : { left: `${at - 1}px`, top: `${box.top}px`, width: "2px", height: `${box.height}px` });
+    : { left: `${at - 1}px`, top: `${box.top}px`, width: "2px", height: `${Math.min(box.bottom, surface.getBoundingClientRect().bottom) - box.top}px` });
   drag.bar.hidden = false;
 }
 
@@ -295,12 +343,13 @@ function cancel() {
 // THE DRAG FINISHER
 // Finishes a drag, saving the new layout when `keep` is set and it changed.
 function finish(keep) {
-  const { key, group, target, base, lift, bar, frame, release: letGo } = drag;
+  const { key, group, target, base, lift, bar, home, frame, release: letGo } = drag;
   drag = null;
   cancelAnimationFrame(frame);
   lift.remove();
-  if (bar) bar.remove();
-  for (const node of document.querySelectorAll(".dragging")) node.classList.remove("dragging");
+  bar.remove();
+  home?.remove();
+  for (const node of document.querySelectorAll(".dragging")) node.classList.remove("dragging", "slot");
   for (const zone of surface.querySelectorAll(".new-group")) zone.remove();
   holdFaces(false);
   forget();

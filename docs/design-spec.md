@@ -35,6 +35,9 @@ Acrylic (`BackdropEffectFactory`) is blur 30 and saturation 1.25 under a tint: #
 - **Tilt** (`AddTilt`): at most `clamp(480 / longer side, 2, 10)` degrees, scale .97, perspective 800px, no easing in.
 - **Reveal** (`AimReveal`): radius 100. Surface light white 25% to 10%, or black 15% to 6%, at .6 on hover and 1 when pressed. Border light on nearby tiles white 55%, or black 35%, to clear.
 - **Lift**: scale 1.04 while dragging.
+- **Drop slot** (`PreviewDrop`): a 2px outline in the gap around the tile, white 70% or black 66%. The tile left at home is at 50%.
+- **Group names** stay under the title while Horizontal, until their group has scrolled away.
+- **Insert bar** (`BuildInsertBar`): 2px, in the middle of the gap. Dropping a tile between groups is not in Metrology Start, and follows Windows 8.
 
 ## Type
 
@@ -76,7 +79,7 @@ Layers move 1/3, 2/3 and all of the way, which is 35% of how far the tiles scrol
 | --- | --- |
 | Page slide (`SlidePages`) | 250ms, `cubic-bezier(.1,.9,.2,1)` |
 | Live tile slide (`TurnFaces`) | 700ms, `cubic-bezier(.16,1,.3,1)` |
-| Live tile 3D flip (`TurnFaces`) | 700ms, out `cubic-bezier(.32,0,.67,0)`, in `cubic-bezier(.33,1,.68,1)` |
+| Live tile 3D flip (`TurnFaces`) | 700ms, the whole tile, out `cubic-bezier(.32,0,.67,0)`, in `cubic-bezier(.33,1,.68,1)` |
 | Next face (`FlipDelay`) | after 6s plus up to 4s at random, first after 2 to 8s |
 | Tiles pushed by a drag | 200ms |
 | Page opening | 350ms, `cubic-bezier(.1,.9,.2,1)`, from 80px to the right at .9 scale, starting up to 250ms later toward the right |

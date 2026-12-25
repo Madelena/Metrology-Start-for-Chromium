@@ -136,9 +136,9 @@ export function addFeedTile(group) {
 }
 
 
-// OTHER TILE ADDER
+// WIDGET ADDER
 // Adds a tile that needs no URL, asking for the place it goes by.
-export function addOtherTile(kind, group) {
+export function addWidget(kind, group) {
   const key = pin(`${kind}:`, { size: OTHER_SIZES[kind] }, group);
   if (kind === "weather") customizeTile(key);
 }

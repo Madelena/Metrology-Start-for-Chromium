@@ -157,6 +157,24 @@ test("a tile removed from an automatic group stays out", () => {
   assert.deepEqual(letters(layout), ["z", "bc"]);
 });
 
+test("a tile dropped between groups starts one there", () => {
+  const across = make("horizontal", [[0, "a", "b"], [1, "c"]]);
+  edits.moveTile(across, key(across, "a"), null, { before: across.groups[1].key });
+  assert.deepEqual(letters(across), ["b", "a", "c"]);
+  assert.deepEqual(across.groups.map((g) => g.column), [0, 1, 1]);
+});
+
+test("a tile dropped between group columns opens one, up to the next empty one", () => {
+  const down = make("vertical", [[0, "a", "b"], [1, "c"], [3, "d"]]);
+  edits.moveTile(down, key(down, "a"), null, { column: 1, between: true });
+  assert.deepEqual(letters(down), ["b", "c", "d", "a"]);
+  assert.deepEqual(down.groups.map((g) => g.column), [0, 2, 3, 1]);
+  assert.equal(down.columns, 3);
+  edits.moveTile(down, key(down, "b"), null, { column: 0, between: true });
+  assert.deepEqual(down.groups.map((g) => g.column), [1, 3, 4, 2, 0]);
+  assert.equal(down.columns, 4);
+});
+
 test("a tile dragged within an automatic group is pinned first in it", () => {
   for (const scroll of ["horizontal", "vertical"]) {
     const layout = makeAutomatic(scroll, "a", "b", "c");

@@ -5,7 +5,7 @@
 // layout it is given, which src/state.js has already copied.
 
 import {
-  arrangeTiles, endRow, inReadingOrder, lineGroups, reflowTiles, SPANS, stackGroups,
+  arrangeTiles, emptyColumn, endRow, inReadingOrder, lineGroups, MOST_COLUMNS, reflowTiles, SPANS, stackGroups,
 } from "./arrange.js";
 import { isKept, newGroup, newTile, SIZE, tileKind, tileTarget } from "./layout.js";
 import { webUrl } from "./links.js";
@@ -87,6 +87,8 @@ export function resizeTile(layout, key, size) {
 // - `row`, `col`: the cell to take while Vertical
 // - `index`: the place in the group's order to take while Horizontal
 // - `column`: the new group's column, default the last
+// - `between`: opens that column first, default false
+// - `before`: the group the new one goes in front of, default none
 // - `collapse`: removes empty bands, default true; false while dragging
 export function moveTile(layout, key, groupKey, spot = {}) {
   const { group: from, tile } = findTile(layout, key);
@@ -95,8 +97,10 @@ export function moveTile(layout, key, groupKey, spot = {}) {
   pinTile(tile);
   let to = layout.groups.find((g) => g.key === groupKey);
   if (!to) {
-    to = newGroup([], spot.column ?? Math.max(...layout.groups.map((g) => g.column)));
-    layout.groups.push(to);
+    if (spot.between) openColumn(layout, spot.column);
+    const next = layout.groups.find((g) => g.key === spot.before);
+    to = newGroup([], next?.column ?? spot.column ?? Math.max(...layout.groups.map((g) => g.column)));
+    layout.groups.splice(next ? layout.groups.indexOf(next) : layout.groups.length, 0, to);
   }
   if (to.source) freeAutomatic(to);
   if (layout.scroll === "vertical") {
@@ -112,6 +116,18 @@ export function moveTile(layout, key, groupKey, spot = {}) {
     if (from !== to) tile.row = tile.col = -1;
   }
   return to.key;
+}
+
+
+// COLUMN OPENER
+// Opens an empty group column at `at` by moving the groups from there one to
+// the right, as far as the next empty column, or adding a column without one.
+function openColumn(layout, at) {
+  const end = emptyColumn(layout.groups, at);
+  for (const group of layout.groups) {
+    if (group.column >= at && group.column < end) group.column = Math.min(group.column + 1, MOST_COLUMNS - 1);
+  }
+  if (end >= layout.columns) layout.columns++;
 }
 
 

@@ -8,12 +8,13 @@
 /* GROUPS */
 .group-column { display: flex; flex-direction: column; gap: var(--space-group); flex: none; }
 .group { flex: none; }
-.group-header { display: flex; align-items: center; gap: 4px; height: var(--header); padding-bottom: var(--space-group-name); }
+.group-header { position: relative; display: flex; align-items: center; gap: 4px; height: var(--header); padding-bottom: var(--space-group-name); }
 .group-name, .group-header input {
   min-width: 40px;
   max-width: 100%;
   height: 100%;
-  margin-left: -6px;
+  /* The right margin is the grip's room. */
+  margin: 0 28px 0 -6px;
   padding: 0 6px;
   overflow: hidden;
   border: 0;
@@ -30,8 +31,13 @@
 .group-name:hover { background: var(--hover); }
 .group-name.unnamed { opacity: 0; }
 .group-name.unnamed:is(:hover, :focus-visible), .group:hover .group-name.unnamed { opacity: .6; }
-.grip { display: grid; place-items: center; width: 24px; height: 24px; margin-left: auto; opacity: 0; cursor: grab; touch-action: none; }
+.grip { position: absolute; right: 0; display: grid; place-items: center; width: 24px; height: 24px; opacity: 0; cursor: grab; touch-action: none; }
 .group-header:hover .grip { opacity: .7; }
+/* Names stay under the title while any of their group is in view. */
+:root:not([data-scroll="vertical"]) .group-header > :is(.mark, .group-name, input) { position: sticky; left: var(--stick, 0px); }
+:root:not([data-scroll="vertical"]) .group-header > :is(.group-name, input) { --stick: -6px; }
+:root:not([data-scroll="vertical"]) .mark:not([hidden]) + .group-name { --stick: calc(var(--dim-group-icon) + 4px); }
+:root:not([data-scroll="vertical"]) .group-header input { width: calc(4 * var(--pitch) - var(--space-tile)); }
 .group-tiles {
   position: relative;
   width: calc(var(--group-cols) * var(--pitch) - var(--space-tile));
@@ -86,8 +92,7 @@
 
 
 /* FACES */
-.face { position: absolute; inset: 0; backface-visibility: hidden; padding: var(--space-face-top) var(--space-face-side) calc(var(--dim-name) + 2 * var(--u) + var(--space-name)); font-size: var(--size-caption); font-weight: var(--weight-caption); line-height: 1.33; }
-.faces { perspective: 300cqh; }
+.face { position: absolute; inset: 0; padding: var(--space-face-top) var(--space-face-side) calc(var(--dim-name) + 2 * var(--u) + var(--space-name)); font-size: var(--size-caption); font-weight: var(--weight-caption); line-height: 1.33; }
 .face.pictured { color: #fff; }
 .face h3 { font-size: var(--size-heading); font-weight: var(--weight-heading); line-height: 1.3; }
 [data-size="large"] .face h3 { font-size: var(--size-heading-large); font-weight: var(--weight-heading-large); }
@@ -231,8 +236,10 @@
 
 
 /* DRAGGING */
-.tile.dragging { opacity: .5; }
-.tile.dragging .plate { outline: 2px solid var(--text); outline-offset: -2px; }
+.tile:is(.dragging, .home) { opacity: .5; }
+/* The outline runs in the gap around the tile, clear of the lifted copy. */
+.tile.slot { z-index: 1; border-radius: var(--radius); outline: 2px solid var(--quiet); opacity: 1; transition: none; }
+.tile.slot > * { opacity: 0; }
 .lifted { position: fixed; z-index: 30; margin: 0; pointer-events: none; translate: none; scale: 1.04; transition: none; }
 .lifted .plate { box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
 .group.dragging { opacity: .5; }

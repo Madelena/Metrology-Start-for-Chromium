@@ -6,6 +6,25 @@
 import { el } from "./dom.js";
 
 const EDGE = 8;
+
+// Glyphs of Segoe UI Symbol, most of them Windows 8's own for its app bars.
+const GLYPHS = {
+  // What a tile opens.
+  article: "\u{1f4f0}", site: "\ue12b", newTab: "\ue17c", link: "\ue167",
+  // What can be done to it.
+  customize: "\ue2b1", resize: "\ue1d9", pin: "\ue141", unpin: "\ue196", edit: "\ue104", rename: "\ue13e",
+  move: "\ue140", newGroup: "\ue1da", remove: "\ue10a", delete: "\ue107", show: "\ue18b", more: "\ue10c",
+  // Tile sizes, and ways to move.
+  small: "\u25ab", medium: "\u25fb", wide: "\u25ad", large: "\u25a1",
+  up: "\ue110", down: "\ue1fd", left: "\ue112", right: "\ue111",
+  // Kinds of tiles and groups.
+  widget: "\ue138", calendar: "\ue163", weather: "\u2600", clock: "\ue121",
+  auto: "\ue179", topsites: "\ue113", bookmarks: "\ue188", recent: "\ue10e",
+};
+
+// Other systems lack that font, and would show boxes for its private codes.
+const HAS_GLYPHS = navigator.platform.startsWith("Win");
+
 // Characters that Segoe UI Symbol has, and other systems' fonts too.
 const CHECK = "\u2713", FORWARD = "\u276f";
 
@@ -16,6 +35,7 @@ let open = null;
 // Opens a menu at a point of the window, returning focus to `owner` when it
 // closes. An item is null for a line, or:
 // - `label`: its text
+// - `glyph`: the name in GLYPHS of the glyph before it
 // - `run`: what selecting it does
 // - `items`: a submenu's items instead
 // - `checked`, `disabled`: default false
@@ -70,7 +90,6 @@ function buildMenu(items) {
       "aria-haspopup": item.items ? "menu" : null,
       "aria-expanded": item.items ? "false" : null,
       disabled: item.disabled,
-      text: item.label,
       onclick: () => {
         if (item.items) {
           openSub(button, item.items, true);
@@ -80,9 +99,9 @@ function buildMenu(items) {
         item.run();
       },
       onpointerenter: () => (item.items ? openSub(button, item.items, false) : box === open?.box && closeSub()),
-    });
+    }, HAS_GLYPHS && el("span", { class: "symbol", "aria-hidden": "true", text: GLYPHS[item.glyph] }), item.label);
     const mark = item.items ? FORWARD : item.checked && CHECK;
-    if (mark) button.append(el("span", { class: "symbol", "aria-hidden": "true", text: mark }));
+    if (mark) button.append(el("span", { class: "mark", "aria-hidden": "true", text: mark }));
     box.append(button);
   }
   return box;

@@ -348,15 +348,15 @@ function showItemMenu(target, point) {
 function bookmarkMenu(id) {
   const { title, url } = folders.flatMap((folder) => folder.items).find((item) => item.id === id);
   return [
-    { label: t("openNewTab"), disabled: !canOpen(url), run: () => openPage(url, true) },
-    { label: t("pinToStart"), disabled: !webUrl(url), run: () => {
+    { label: t("openNewTab"), glyph: "newTab", disabled: !canOpen(url), run: () => openPage(url, true) },
+    { label: t("pinToStart"), glyph: "pin", disabled: !webUrl(url), run: () => {
       pinPage(url, title);
       toast(t("pinned"), [t("showStart"), () => showPage("start")]);
     } },
-    { label: t("copyLink"), run: () => copyLink(url) },
+    { label: t("copyLink"), glyph: "link", run: () => copyLink(url) },
     null,
-    { label: t("editMenu"), run: () => editBookmark(id, title, url) },
-    { label: t("deleteMenu"), run: () => deleteBookmark(id, title || url) },
+    { label: t("editMenu"), glyph: "edit", run: () => editBookmark(id, title, url) },
+    { label: t("deleteMenu"), glyph: "delete", run: () => deleteBookmark(id, title || url) },
   ];
 }
 
@@ -367,16 +367,16 @@ function folderMenu({ id, title, items }) {
   const urls = items.map((item) => item.url).filter(canOpen);
   const openAll = () => urls.forEach((url) => openPage(url, true));
   return [
-    { label: t("openAll", urls.length), disabled: !urls.length, run: () => {
+    { label: t("openAll", urls.length), glyph: "newTab", disabled: !urls.length, run: () => {
       if (urls.length <= MANY_TABS) openAll();
       else confirm(t("openAllTitle", urls.length), t("openAllNote", title), t("open"), openAll);
     } },
-    { label: t("pinToStart"), run: () => {
+    { label: t("pinToStart"), glyph: "pin", run: () => {
       addAutoGroup("bookmarks", undefined, id);
       toast(t("pinned"), [t("showStart"), () => showPage("start")]);
     } },
     null,
-    { label: t("hideFolder"), run: () => hideFolder(id, title) },
+    { label: t("hideFolder"), glyph: "remove", run: () => hideFolder(id, title) },
   ];
 }
 
@@ -407,8 +407,8 @@ function showFolders(ids) {
 // Shows the menu of hidden folders, each of which can be shown again.
 function showHiddenMenu({ currentTarget: owner }) {
   const hidden = hiddenFolders(), { left, bottom } = owner.getBoundingClientRect();
-  const items = hidden.map(({ id, title }) => ({ label: t("showFolder", title), run: () => showFolders([id]) }));
-  if (hidden.length > 1) items.push(null, { label: t("showAllFolders"), run: () => showFolders(hidden.map(({ id }) => id)) });
+  const items = hidden.map(({ id, title }) => ({ label: t("showFolder", title), glyph: "show", run: () => showFolders([id]) }));
+  if (hidden.length > 1) items.push(null, { label: t("showAllFolders"), glyph: "show", run: () => showFolders(hidden.map(({ id }) => id)) });
   openMenu(items, { x: left, y: bottom, owner });
 }
 

@@ -86,10 +86,50 @@ test.describe("live tiles", () => {
     expect(site.hits.filter((name) => name === "news.xml")).toHaveLength(before);
   });
 
+  for (const [item, page] of [["Open article", "story/1"], ["Open site", ""]]) {
+    test(`a feed tile's menu has ${item}`, async ({ start, site }) => {
+      const news = start.locator('.tile[data-kind="rss"]').first();
+      await expect(news.locator(".headline h3")).toContainText("Harbor");
+      await news.click({ button: "right" });
+      await start.getByRole("menuitem", { name: item }).click();
+      await expect(start).toHaveURL(site.url + page);
+    });
+  }
+
+  test("a tile without an article to show only opens its site", async ({ start }) => {
+    await start.locator('.tile[data-kind="rss"]').nth(1).click({ button: "right" });
+    await expect(start.getByRole("menuitem", { name: "Open article" })).toBeDisabled();
+    await expect(start.getByRole("menuitem", { name: "Open site" })).toBeEnabled();
+    await start.keyboard.press("Escape");
+    await start.locator('.tile[data-kind="weather"]').click({ button: "right" });
+    await expect(start.getByRole("menuitem", { name: "Resize" })).toBeVisible();
+    await expect(start.getByRole("menuitem", { name: "Open site" })).toHaveCount(0);
+  });
+
   test("a feed tile turns to its next headline", async ({ start }) => {
     const title = start.locator('.tile[data-kind="rss"]').first().locator(".headline h3");
     await expect(title.first()).toContainText("Harbor");
     await expect(title.last()).toContainText("Museum", { timeout: 12000 });
+  });
+
+  test("a 3D flip turns the whole tile, and changes its face halfway", async ({ start }) => {
+    // Holds a flip at a moment, and reads the plate's tilt and the faces shown.
+    const hold = (time) => start.evaluate(async (at) => {
+      const { Flipper } = await import("/src/view/flip.js");
+      const box = document.querySelector('.tile[data-kind="clock"] .faces');
+      const faces = ["old", "new"].map((text) => ({ node: Object.assign(document.createElement("div"), { className: "face", textContent: text }) }));
+      const flipper = new Flipper(box, () => {});
+      flipper.set(faces, "flip");
+      flipper.stop();
+      Object.assign(flipper, { faces }).turn();
+      for (const a of flipper.moving) Object.assign(a, { currentTime: at }).pause();
+      const flat = ["none", "matrix(1, 0, 0, 1, 0, 0)"].includes(getComputedStyle(box.closest(".plate")).transform);
+      const shown = [...box.children].filter((face) => getComputedStyle(face).opacity === "1").map((face) => face.textContent);
+      flipper.moving.forEach((a) => a.cancel());
+      return { flat, shown };
+    }, time);
+    expect(await hold(300)).toEqual({ flat: false, shown: ["old"] });
+    expect(await hold(400)).toEqual({ flat: false, shown: ["new"] });
   });
 });
 

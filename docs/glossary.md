@@ -8,19 +8,20 @@ Terms shared with Metrology Start keep its meaning. Add a term here before using
 | All bookmarks | The page below the tiles that lists every bookmark |
 | Anchor | The tile being placed, which others make room for |
 | Automatic group | A group that fills itself from Most visited, a bookmark folder or Recently closed |
+| Article | The page that a headline on a feed's tile opens |
 | Backdrop | What is drawn behind the tiles: Flat color, Picture or Acrylic |
 | Branding | The name and small icon along a tile's bottom edge |
 | Cell | One 48px square of the grid |
-| Drop slot | The outline showing where a dragged tile will land |
+| Drop slot | The empty outline showing where a dragged tile will land. While Vertical, the tile also stays home, dimmed |
 | Face | One screenful of a tile. The static face has the icon; live faces have content |
 | Filter | The text box in All bookmarks that typing opens |
 | Flip | Moving a tile to its next face |
 | Group | Named tiles that move together |
 | Group column | A vertical stack of groups, used when Scroll direction is Vertical |
-| Insert bar | The line showing where a dragged group will land |
+| Insert bar | The line showing where a dragged group will land, or where a tile dropped between groups will start one |
 | Lift | The copy of a tile that follows the pointer during a drag |
 | Live tile source | A feed or calendar whose items become live faces |
-| New group zone | Where a dragged tile starts a new group |
+| New group zone | The dashed box, after the last group or under a group column, where a dragged tile starts a new group |
 | Notice | The one tile an automatic group shows when it has no others, saying why |
 | Origin | A site's scheme, host and port, which is what a site permission covers |
 | Pin | Keeping a tile where it is. In an automatic group, pinned tiles are saved and come first |
@@ -35,6 +36,7 @@ Terms shared with Metrology Start keep its meaning. Add a term here before using
 | Launch | A tile growing into a full page as it opens its link |
 | Title | The words at the top of the page, "new tab" unless changed |
 | Wallpaper | A drawing that comes with the extension, takes the accent color and moves less than the tiles |
+| Widget | A calendar, weather or clock tile |
 | Website colors | The choice in Customize Metrology Start to fill website and RSS tiles with their site's own color |
 | Hidden folder | A bookmark folder left out of All bookmarks, and of its filter. The search box still finds what is in it |
 | Icon style | Color, or Glass: icons in white, with their brightness as their opacity, as in Metrology Start. Menus keep color |
