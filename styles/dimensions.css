@@ -35,9 +35,9 @@
 
   /* Icons on tiles */
   --dim-icon-small: calc(24 * var(--dim));      /* Small tiles */
-  --dim-icon: calc(40 * var(--dim));            /* Medium and Wide tiles */
-  --dim-icon-large: calc(72 * var(--dim));      /* Large tiles, and a launch */
-  --dim-icon-name: calc(16 * var(--dim));       /* beside the name on live tiles */
+  --dim-icon: calc(32 * var(--dim));            /* Medium and Wide tiles */
+  --dim-icon-large: calc(64 * var(--dim));      /* Large tiles, and a launch */
+  --dim-icon-name: calc(12 * var(--dim));       /* beside the name on live tiles */
 
   /* Groups */
   --dim-group-name: calc(26 * var(--u));        /* the row with a group's name */
@@ -68,7 +68,7 @@
   /* Page */
   --space-side: calc(48 * var(--space));        /* left and right edges */
   --space-top: calc(28 * var(--space));         /* above the title */
-  --space-title: calc(8 * var(--space));        /* below the title */
+  --space-title: calc(12 * var(--space));        /* below the title */
   --space-surface: calc(8 * var(--space));      /* above and below the tiles */
 
   /* Groups */
@@ -85,7 +85,7 @@
   --space-face-small: calc(4 * var(--space));   /* all round, on Small tiles */
   --space-name: calc(0 * var(--space));         /* below the tile's name */
   --space-name-icon: calc(8 * var(--space));    /* the name to its small icon */
-  --space-heading: calc(0 * var(--space));      /* a heading to its description */
+  --space-heading: calc(4 * var(--space));      /* a heading to its description */
   --space-lines: calc(8 * var(--space));        /* one event to the next */
   --space-parts: calc(16 * var(--space));       /* a big number to its words */
 }
