@@ -69,8 +69,11 @@ export function customizeStart() {
 function lookRows(rows, layout, set, leave) {
   const fluent = layout.tileStyle === "fluent";
   rows.heading(t("appearance"));
-  rows.row({ label: t("pageTitle"), note: t("pageTitleNote"), control: textBox({
-    value: layout.title, placeholder: t("start"), commit: (text) => void set("title")(text.trim().slice(0, 60)),
+  rows.row({ label: t("searchPosition"), control: dropdown(
+    [["left", t("left")], ["center", t("center")], ["right", t("right")]], layout.searchPosition, set("searchPosition", true)) });
+  const hidden = layout.searchPosition === "left";
+  rows.row({ label: t("pageTitle"), note: t(hidden ? "pageTitleHidden" : "pageTitleNote"), disabled: hidden, control: textBox({
+    value: layout.title, placeholder: t("defaultTitle"), commit: (text) => void set("title")(text.trim().slice(0, 60)),
   }) });
   rows.row({ label: t("tileStyle"), control: dropdown(
     [["metro", "Metro"], ["fluent", "Fluent"]], layout.tileStyle, set("tileStyle", true)) });

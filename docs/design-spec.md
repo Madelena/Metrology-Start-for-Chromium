@@ -79,6 +79,13 @@ Layers move 1/3, 2/3 and all of the way, which is 35% of how far the tiles scrol
 | Live tile 3D flip (`TurnFaces`) | 700ms, out `cubic-bezier(.32,0,.67,0)`, in `cubic-bezier(.33,1,.68,1)` |
 | Next face (`FlipDelay`) | after 6s plus up to 4s at random, first after 2 to 8s |
 | Tiles pushed by a drag | 200ms |
+| Page opening, Metro | 350ms, `cubic-bezier(.1,.9,.2,1)`, from 80px to the right at .9 scale, starting up to 250ms later toward the right |
+| Page opening, Fluent | 400ms, the same curve, from 48px below, up to 120ms later |
+| Launching a tile, Metro | 450ms, `cubic-bezier(.45,0,.15,1)`, turning over; the page is asked for after 300ms |
+| Launching a tile, Fluent | 350ms, `cubic-bezier(.2,.8,.2,1)`; the page is asked for after 200ms |
+| The other tiles on a launch | 200ms, to .9 scale and clear |
+
+Metrology Start has neither the opening nor the launch; both follow how newMetroTab moved, written from scratch.
 
 With reduced motion, all of these are instant.
 

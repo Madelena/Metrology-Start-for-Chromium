@@ -12,7 +12,7 @@ import { drawWallpaper } from "./wallpapers.js";
 
 const LOOK = [
   "theme", "tileStyle", "scroll", "accent", "background", "backgroundColor",
-  "backgroundShade", "tileBlur", "tileBackplate", "siteColors", "iconStyle",
+  "backgroundShade", "tileBlur", "tileBackplate", "siteColors", "iconStyle", "searchPosition",
 ];
 
 let shownPicture = null;

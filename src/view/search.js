@@ -5,7 +5,7 @@
 // search engine.
 
 import { faviconUrl, openPage } from "../live/browser.js";
-import { tileKind } from "../model/layout.js";
+import { tileKind, tileTarget } from "../model/layout.js";
 import { getLayout } from "../state.js";
 import { t } from "../text.js";
 import { el } from "./dom.js";
@@ -18,9 +18,10 @@ import { tileIcon, tileName } from "./tile-icon.js";
 import { tileLink } from "./tile.js";
 
 const MOST_TILES = 5, MOST_BOOKMARKS = 7;
+const NO_MATCH = 3;
 
 let input = null, results = null;
-let options = [], chosen = -1, asked = 0;
+let options = [], chosen = -1, asked = 0, finding = null;
 
 
 // THE SEARCH BOX MAKER
@@ -30,7 +31,7 @@ export function searchBox() {
     type: "text", role: "combobox", placeholder: t("searchHint"), "aria-label": t("search"),
     "aria-expanded": "false", "aria-controls": "results", "aria-autocomplete": "list",
     autocomplete: "off", spellcheck: "false",
-    oninput: find, onfocus: () => input.value && find(), onkeydown: onKey,
+    oninput: startFinding, onfocus: () => input.value && startFinding(), onkeydown: onKey,
   });
   results = el("div", { id: "results", class: "popup", role: "listbox", "aria-label": t("search"), hidden: true,
     // Pressing a result must not take focus, and so close the list, first.
@@ -53,9 +54,29 @@ function typeAnywhere(event) {
 }
 
 
+// FINDING STARTER
+// Starts finding what is typed, keeping the promise for an Enter that comes
+// before the results do.
+function startFinding() {
+  finding = find();
+}
+
+
+// MATCH RANKER
+// Ranks how well a tile matches what is typed, from 0 for a name that starts
+// with it to 2 for an address that has it, or gives NO_MATCH.
+function rankMatch(tile, text) {
+  const words = text.toLowerCase().split(/\s+/), name = tileName(tile).toLowerCase();
+  const address = tileKind(tile) === "url" ? tileTarget(tile).replace(/^https?:\/\/(www\.)?/i, "").toLowerCase() : "";
+  if (!words.every((word) => name.includes(word) || address.includes(word))) return NO_MATCH;
+  if (name.startsWith(words.join(" "))) return 0;
+  return words.every((word) => name.includes(word)) ? 1 : 2;
+}
+
+
 // THE FINDER
 // Finds the tiles and bookmarks that match what is typed, and lists them above
-// the web search.
+// the web search, the best match first.
 async function find() {
   const text = input.value.trim();
   const turn = ++asked;
@@ -63,10 +84,9 @@ async function find() {
     close();
     return;
   }
-  const words = text.toLowerCase().split(/\s+/);
-  const matches = (name) => words.every((word) => name.toLowerCase().includes(word));
   const tiles = getLayout().groups.flatMap((group) => group.tiles)
-    .filter((tile) => tileKind(tile) !== "notice" && matches(`${tileName(tile)} ${tileKind(tile) === "url" ? tile.id : ""}`)).slice(0, MOST_TILES);
+    .filter((tile) => tileKind(tile) !== "notice").map((tile) => ({ tile, rank: rankMatch(tile, text) }))
+    .filter(({ rank }) => rank < NO_MATCH).sort((a, b) => a.rank - b.rank).slice(0, MOST_TILES).map(({ tile }) => tile);
   const bookmarks = chrome.bookmarks
     ? (await chrome.bookmarks.search(text)).filter((item) => /^https?:/.test(item.url ?? "")).slice(0, MOST_BOOKMARKS) : [];
   // Typing goes on while the browser searches.
@@ -88,7 +108,7 @@ async function find() {
 
 
 // RESULT DRAWER
-// Draws the results under the heading of their section.
+// Draws the results under the heading of their section, with the first chosen.
 function draw() {
   let section = "";
   results.replaceChildren(...options.flatMap((option, i) => {
@@ -101,12 +121,12 @@ function draw() {
   }));
   results.hidden = false;
   input.setAttribute("aria-expanded", "true");
-  select(-1);
+  select(0);
 }
 
 
 // RESULT SELECTOR
-// Marks one result as chosen, or none for -1.
+// Marks one result as chosen, the one Enter opens.
 function select(index) {
   chosen = index;
   options.forEach((_, i) => {
@@ -114,8 +134,7 @@ function select(index) {
     node.setAttribute("aria-selected", String(i === index));
     if (i === index) node.scrollIntoView({ block: "nearest" });
   });
-  if (index < 0) input.removeAttribute("aria-activedescendant");
-  else input.setAttribute("aria-activedescendant", "option-" + index);
+  input.setAttribute("aria-activedescendant", "option-" + index);
 }
 
 
@@ -150,18 +169,16 @@ function close() {
 
 
 // SEARCH KEY HANDLER
-// Moves through the results, opens one, or searches the web when none is
-// chosen; Escape clears the box, then goes back to the tiles.
+// Moves through the results or opens the chosen one; Escape clears the box,
+// then goes back to the tiles.
 function onKey(event) {
   const text = input.value.trim();
   if (event.key === "Enter" && text && !event.isComposing) {
     const newTab = event.ctrlKey || event.altKey;
-    if (chosen >= 0) choose(chosen, newTab);
-    else searchWeb(text, newTab);
+    finding.then(() => options.length && choose(chosen, newTab));
   } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && options.length) {
     const step = event.key === "ArrowDown" ? 1 : -1;
-    // One stop past either end is the text itself.
-    select((chosen + 1 + step + options.length + 1) % (options.length + 1) - 1);
+    select((chosen + step + options.length) % options.length);
   } else if (event.key === "ArrowDown" && currentTile()) {
     focusTile(currentTile());
   } else if (event.key === "Escape") {

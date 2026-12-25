@@ -33,7 +33,9 @@ async function pick(page, name, ...items) {
 
 
 test("a new install shows its first tiles", async ({ start }) => {
-  await expect(start.locator(".tile")).toHaveCount(6);
+  await expect(start.locator(".group")).toHaveCount(4);
+  // The other groups show what earlier tests left in the browser's history.
+  await expect(start.locator(".group").first().locator(".tile")).toHaveCount(3);
   await expect(start.locator(".group-name").first()).toHaveText("Life at a glance");
 });
 

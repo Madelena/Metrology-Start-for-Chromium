@@ -94,7 +94,10 @@
 .dropdown option { background: var(--card); color: var(--text); }
 .text-field { display: block; flex: 1; }
 .text-box { width: 200px; padding: 0 10px; }
-.below .text-field, .below .text-box { width: 100%; }
+/* A button after the box sits beside it, and an error goes under both. */
+.below .text-field { display: flex; flex-wrap: wrap; gap: 8px; }
+.below .text-box { flex: 1; min-width: 120px; }
+.below .row-error { order: 1; width: 100%; margin: 0; }
 .text-box::placeholder { color: var(--quiet); opacity: 1; }
 .text-box[aria-invalid="true"] { border-color: var(--error); }
 input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }

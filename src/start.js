@@ -27,6 +27,7 @@ import { startPointer } from "./view/pointer.js";
 import { searchBox } from "./view/search.js";
 import { refreshStatuses } from "./view/settings-card.js";
 import { mountSurface, refreshLive, renderSurface, setCurrent } from "./view/surface.js";
+import { enterTiles, watchLaunches } from "./view/transitions.js";
 
 const LIST_WAIT = 250;
 
@@ -57,7 +58,7 @@ function buildPage() {
 // LAYOUT SHOWER
 // Shows a layout: its title, look and tiles; `saved` is false for a preview.
 function show(layout, saved) {
-  document.getElementById("page-title").textContent = layout.title || t("start");
+  document.getElementById("page-title").textContent = layout.title || t("defaultTitle");
   showLook(layout, saved);
   renderSurface(layout);
 }
@@ -107,6 +108,8 @@ async function start() {
     track(layoutKeys(next));
   });
   show(getLayout(), true);
+  enterTiles(document.getElementById("surface"));
+  watchLaunches();
   // The icons go by the color behind them, which Automatic changes with Windows.
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => renderSurface(getLayout()));
   watchBrowser((kind) => {

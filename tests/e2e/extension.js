@@ -104,6 +104,8 @@ export const test = base.extend({
     }
     await page.goto("chrome://newtab/");
     await page.waitForSelector(".tile, .empty");
+    // Tiles still on their way in are not where a test expects them.
+    await page.waitForFunction(() => !document.getAnimations().some(({ id }) => id === "enter"));
     await use(page);
     expect(errors).toEqual([]);
   },

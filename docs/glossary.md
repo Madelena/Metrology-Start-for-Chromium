@@ -31,7 +31,8 @@ Terms shared with Metrology Start keep its meaning. Add a term here before using
 | Tile backplate | A solid layer under a Fluent tile's fill |
 | Tile blur | Blurring the background behind Fluent tiles |
 | Tile color | A tile's own fill: Automatic, Website color, Accent color or Custom. Automatic goes by Website colors |
-| Title | The word at the top of the page, Start unless changed |
+| Launch | A tile growing into a full page as it opens its link |
+| Title | The words at the top of the page, "new tab" unless changed |
 | Wallpaper | A drawing that comes with the extension, takes the accent color and moves less than the tiles |
 | Website colors | The choice in Customize Metrology Start to fill website and RSS tiles with their site's own color |
 | Icon style | Color, or Glass: icons in white, with their brightness as their opacity, as in Metrology Start. Menus keep color |

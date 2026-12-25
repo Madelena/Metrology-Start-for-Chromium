@@ -6,6 +6,7 @@
 
 import { askToRead } from "../live/permissions.js";
 import { liveEntry, refresh, sourceStatus } from "../live/scheduler.js";
+import { readSiteIcon } from "../live/site.js";
 import { feedKey, liveKeys, ownKey } from "../live/sources.js";
 import { findPlaces } from "../live/weather.js";
 import { hexColor } from "../model/color.js";
@@ -183,9 +184,11 @@ function appearanceRows(rows, tile) {
     value: tile.label, placeholder: ownName(tile), commit: (text) => void set("label")(text.trim().slice(0, 200)),
   }) });
   rows.row({ label: t("showName"), note: t("showNameNote"), control: toggle(tile.showName, set("showName")) });
-  rows.row({ label: t("icon"), note: tile.image ? t("customIcon") : "", control: [
-    button(t("changeIcon"), () => choosePicture((address) => set("image", true)(address))),
-    tile.image && button(t("reset"), () => set("image", true)("")),
+  const { iconNote = tile.image && "customIcon" } = open;
+  rows.row({ label: t("icon"), note: iconNote ? t(iconNote) : "", control: [
+    button(t("changeIcon"), () => choosePicture(setIcon)),
+    ["url", "rss"].includes(tileKind(tile)) && button(t("refresh"), refreshIcon, { disabled: iconNote === "readingIcon" }),
+    tile.image && button(t("reset"), () => setIcon("")),
   ] });
   rows.row({ label: t("iconSize"), control: dropdown(
     [["default", t("iconDefault")], ["large", t("iconLarge")], ["fit", t("iconFit")]], tile.iconSize, set("iconSize")) });
@@ -195,6 +198,39 @@ function appearanceRows(rows, tile) {
   colorRows(rows, tile.color, t("tileColor"), t("automatic"), getLayout().accent, setColor,
     ["url", "rss"].includes(tileKind(tile)) ? [["site", t("websiteColor")]] : []);
   if (live && (tileKind(tile) === "rss" || tile.feeds.some((feed) => !feed.url.startsWith("ics:")))) shadeRows(rows, tile);
+}
+
+
+// ICON SETTER
+// Sets the tile's custom icon, or takes it away for "".
+function setIcon(address) {
+  open.iconNote = undefined;
+  set("image", true)(address);
+}
+
+
+// ICON REFRESHER
+// Gets the site's icon from the site again and shows it in place of a custom
+// one, keeping the icon there is when the site gives none.
+async function refreshIcon() {
+  const { key } = open;
+  const site = siteOf(current());
+  const asked = askToRead([site]);
+  // Says how it is going under the row, while the dialog is still open.
+  const say = (note) => {
+    if (open?.key !== key) return;
+    open.iconNote = note;
+    open.card.refill();
+  };
+  say("readingIcon");
+  await asked;
+  const siteIcon = await readSiteIcon(site);
+  const { tile } = findTile(getLayout(), key);
+  if (siteIcon && tile && siteOf(tile) === site) {
+    edit((layout) => Object.assign(findTile(layout, key).tile, { siteIcon, image: "" }), open?.key === key ? PREVIEW : undefined);
+    if (open?.key === key) showPreview();
+  }
+  say(siteIcon ? "iconRefreshed" : "noSiteIcon");
 }
 
 

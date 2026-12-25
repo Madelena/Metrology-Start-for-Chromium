@@ -16,6 +16,7 @@ globalThis.applyLook = (look) => {
   root.dataset.tileStyle = look.tileStyle;
   root.dataset.scroll = look.scroll;
   root.dataset.background = look.background;
+  root.dataset.search = look.searchPosition ?? "right";
   root.toggleAttribute("data-wallpaper", Boolean(look.wallpaper));
   root.toggleAttribute("data-shaded", look.backgroundShade);
   root.toggleAttribute("data-tile-blur", look.tileBlur);

@@ -27,12 +27,10 @@ export async function readSite(url) {
       site.siteName = pageName(page);
       site.feed = linkedFeed(page, base);
       site.siteColor = await pageColor(page, base);
-      for (const icon of iconLinks(page, base)) {
-        const blob = await fetchIcon(icon);
-        if (!blob) continue;
-        site.siteIcon = await keepPicture(blob);
-        site.siteColor ||= await pictureColor(blob);
-        break;
+      const icon = await pageIcon(page, base);
+      if (icon) {
+        site.siteIcon = await keepPicture(icon);
+        site.siteColor ||= await pictureColor(icon);
       }
     } catch {
       // An unreachable site still gets a tile, with the browser's icon.
@@ -44,6 +42,21 @@ export async function readSite(url) {
   }
   if (site.siteColor) site.siteColor = readableFill(site.siteColor);
   return site;
+}
+
+
+// SITE ICON READER
+// Reads only a site's icon and returns its address once kept, or "" when it has
+// none or may not be read.
+export async function readSiteIcon(url) {
+  if (!await canRead(url)) return "";
+  try {
+    const { text, url: base } = await fetchText(url);
+    const icon = await pageIcon(new DOMParser().parseFromString(text, "text/html"), base);
+    return icon ? await keepPicture(icon) : "";
+  } catch {
+    return "";
+  }
 }
 
 
@@ -127,6 +140,17 @@ function iconLinks(page, base) {
     .map((l) => URL.parse(l.getAttribute("href"), base)?.href)
     .filter((href) => /^https?:/.test(href ?? ""));
   return [...new Set([...urls, new URL("/favicon.ico", base).href])].slice(0, 5);
+}
+
+
+// PAGE ICON FINDER
+// Finds the best of a page's icons that can be fetched, or null.
+async function pageIcon(page, base) {
+  for (const link of iconLinks(page, base)) {
+    const icon = await fetchIcon(link);
+    if (icon) return icon;
+  }
+  return null;
 }
 
 

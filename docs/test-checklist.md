@@ -29,6 +29,7 @@ The tests run with permissions already given, as they can't press the browser's 
 - [ ] Each wallpaper in light and dark, scrolling both ways: the layers glide and never show an edge
 - [ ] The Weather tile in each size, against Microsoft's
 - [ ] No flash of the wrong theme when a tab opens
+- [ ] Tiles come in smoothly in a new tab, and a launched tile fills the page before its site shows
 
 ## Real sources
 

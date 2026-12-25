@@ -24,6 +24,7 @@ const CHOICES = {
   background: ["flat", "picture", "acrylic"],
   liveTileAnimation: ["slide", "flip"],
   iconStyle: ["color", "glass"],
+  searchPosition: ["right", "center", "left"],
 };
 
 // Each tile option's allowed values, the default first.

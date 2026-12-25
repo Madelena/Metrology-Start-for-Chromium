@@ -113,12 +113,16 @@ test.describe("menus and names", () => {
     await expect(start.locator(".menu")).toHaveCount(0);
   });
 
-  test("typing searches tiles, and Enter opens the chosen one", async ({ start }) => {
+  test("typing searches tiles, with the first result chosen", async ({ start }) => {
     await reachTiles(start);
     await start.keyboard.type("car");
     await expect(start.getByRole("option")).toHaveText([/carol/, /Search the web for “car”/]);
+    const chosen = start.locator('.option[aria-selected="true"]');
+    await expect(chosen).toHaveText(/carol/);
     await start.keyboard.press("ArrowDown");
-    await expect(start.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+    await expect(chosen).toHaveText(/Search the web/);
+    await start.keyboard.press("ArrowDown");
+    await expect(chosen).toHaveText(/carol/);
     await start.keyboard.press("Escape");
     await expect(start.locator("#results")).toBeHidden();
     await start.keyboard.press("Escape");

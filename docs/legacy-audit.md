@@ -37,6 +37,7 @@ Neither the original nor the revival has a licence, and its first author says it
 
 - Tiles filling groups to the window's height, then wrapping into the next column.
 - Finding a site's name, icon, color and feed from its page.
+- Tiles flying in as the page opens, and turning into the page they launch.
 - The world clock, bookmarks and recently closed tabs.
 
 ## Left out

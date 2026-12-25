@@ -111,8 +111,13 @@ export function watchBrowser(changed) {
 // PAGE OPENER
 // Opens a page here, or in a new tab behind this one; goes through the browser
 // because a link cannot reach its own pages, such as chrome://settings.
-export function openPage(url, newTab = false) {
+export async function openPage(url, newTab = false) {
   if (!canOpen(url)) return;
-  if (newTab) chrome.tabs.create({ url, active: false });
-  else chrome.tabs.update({ url });
+  if (newTab) {
+    chrome.tabs.create({ url, active: false });
+    return;
+  }
+  // Another tab may have come to the front since.
+  const { id } = await chrome.tabs.getCurrent();
+  chrome.tabs.update(id, { url });
 }

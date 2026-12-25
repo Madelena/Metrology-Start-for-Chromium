@@ -16,9 +16,9 @@ async function customize(page) {
 }
 
 
-test("the title can be changed, and goes back to Start", async ({ start }) => {
+test("the title can be changed, and goes back to new tab", async ({ start }) => {
   const title = start.locator("#page-title");
-  await expect(title).toHaveText("Start");
+  await expect(title).toHaveText("new tab");
   await customize(start);
   await start.getByRole("textbox", { name: "Title" }).fill("Hello");
   await start.getByRole("button", { name: "OK", exact: true }).click();
@@ -28,7 +28,24 @@ test("the title can be changed, and goes back to Start", async ({ start }) => {
   await customize(start);
   await start.getByRole("textbox", { name: "Title" }).fill("");
   await start.getByRole("button", { name: "OK", exact: true }).click();
-  await expect(title).toHaveText("Start");
+  await expect(title).toHaveText("new tab");
+});
+
+test("the search box moves, and hides the title on the left", async ({ start }) => {
+  const middle = async () => { const box = await start.locator("#search").boundingBox(); return box.x + box.width / 2; };
+  expect(await middle()).toBeGreaterThan(900);
+  await customize(start);
+  const place = start.getByRole("combobox", { name: "Search box" });
+  await place.selectOption("Center");
+  await expect.poll(async () => Math.abs(await middle() - 683)).toBeLessThan(2);
+  await expect(start.locator("#page-title")).toBeVisible();
+  await place.selectOption("Left");
+  await expect.poll(middle).toBeLessThan(400);
+  await expect(start.locator("#page-title")).toBeHidden();
+  await expect(start.getByRole("textbox", { name: "Title" })).toBeDisabled();
+  await start.getByRole("button", { name: "OK", exact: true }).click();
+  await start.reload();
+  await expect(start.locator("html")).toHaveAttribute("data-search", "left");
 });
 
 for (const scroll of ["horizontal", "vertical"]) {
