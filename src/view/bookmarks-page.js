@@ -1,0 +1,308 @@
+// =============================================================================
+// ALL BOOKMARKS
+// =============================================================================
+// The page below the tiles, which lists every bookmark by folder or A to Z.
+
+import { canOpen, faviconUrl, listFolders, openPage } from "../live/browser.js";
+import { askForFeature, hasFeature } from "../live/permissions.js";
+import { nearestBox } from "../model/arrange.js";
+import { webUrl } from "../model/links.js";
+import { t } from "../text.js";
+import { addOtherTile, pinPage } from "./add-tile.js";
+import { copyLink } from "./commands.js";
+import { el, toast } from "./dom.js";
+import { icon } from "./icons.js";
+import { openMenu } from "./menu.js";
+import { shownPage, showPage } from "./pages.js";
+import { openCard, textBox } from "./settings-card.js";
+
+const LETTERS = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "\u2026"];
+const KEYS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
+// More than this at once opens only after asking.
+const MANY_TABS = 10;
+
+let root = null, list = null, views = null;
+let folders = [];
+
+
+// BOOKMARKS PAGE MOUNTER
+// Mounts the page's header and its empty list.
+export function mountBookmarks(section) {
+  root = section;
+  list = el("div", { id: "bookmarks-list" });
+  // Makes the button for one of the two views.
+  const choice = (name) => el("button", {
+    type: "button", "data-view": name, text: t("view_" + name), "aria-pressed": "false",
+    onclick: () => {
+      localStorage.setItem("bookmarksView", name);
+      draw();
+    },
+  });
+  views = el("div", { class: "segmented", role: "group", "aria-label": t("view") }, choice("folders"), choice("letters"));
+  root.append(el("header", {},
+    el("button", { type: "button", id: "to-start", class: "round", title: t("backToStart"), "aria-label": t("backToStart"), onclick: () => showPage("start") }, icon("up")),
+    el("h1", { class: "page-title", text: t("allBookmarks") }), views), list);
+  root.setAttribute("aria-label", t("allBookmarks"));
+  list.addEventListener("click", onOpen);
+  list.addEventListener("auxclick", onOpen);
+  list.addEventListener("keydown", onKey);
+  root.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    showItemMenu(event.target, { x: event.clientX, y: event.clientY });
+  });
+  root.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    if (root.classList.contains("jumping")) closeJumpGrid();
+    else showPage("start");
+  });
+}
+
+
+// THE BOOKMARKS RENDERER
+// Reads the bookmarks and draws them, or explains the permission they need.
+export async function renderBookmarks() {
+  if (!await hasFeature("bookmarks")) {
+    views.hidden = true;
+    list.replaceChildren(el("div", { class: "page-note" }, el("p", { text: t("bookmarksWhy") }),
+      el("button", { type: "button", class: "button accent", text: t("allowAccess"), onclick: async () => {
+        if (await askForFeature("bookmarks")) renderBookmarks();
+      } })));
+    return;
+  }
+  folders = await listFolders();
+  draw();
+}
+
+
+// BOOKMARKS REFRESHER
+// Reads the bookmarks again when they change while the page is open.
+export function refreshBookmarks() {
+  if (shownPage() === "bookmarks") renderBookmarks();
+}
+
+
+// LIST DRAWER
+// Draws the bookmarks in the chosen view, keeping the place scrolled to.
+function draw() {
+  const view = localStorage.getItem("bookmarksView") === "letters" ? "letters" : "folders";
+  views.hidden = false;
+  for (const node of views.children) node.setAttribute("aria-pressed", String(node.dataset.view === view));
+  closeJumpGrid();
+  const top = list.scrollTop;
+  const sections = view === "letters" ? letterSections() : folderSections();
+  list.replaceChildren(...(sections.length ? sections : [el("div", { class: "page-note" }, el("p", { text: t("noBookmarks") }))]));
+  list.scrollTop = top;
+  list.querySelector(".bookmark, .section-name")?.setAttribute("tabindex", "0");
+}
+
+
+// SECTION MAKER
+// Makes a heading and the bookmarks under it.
+function section(heading, items) {
+  return el("section", {}, el("h2", {}, heading), el("div", { class: "bookmark-grid" }, items.map((item) =>
+    el("a", {
+      class: "bookmark", href: canOpen(item.url) ? item.url : null, title: `${item.title}\n${item.url}`,
+      tabindex: "-1", "data-id": item.id, draggable: false,
+    }, el("img", { src: faviconUrl(item.url, 32), alt: "", loading: "lazy" }), el("span", { text: item.title || item.url })))));
+}
+
+
+// FOLDER SECTION LISTER
+// Lists a section for each folder that has bookmarks of its own.
+function folderSections() {
+  return folders.filter((folder) => folder.items.length).map(({ id, title, path, items }) => section(
+    el("button", { type: "button", class: "section-name", tabindex: "-1", "data-folder": id, "aria-haspopup": "menu" },
+      title, path.length > 1 && el("span", { class: "path", text: path.slice(0, -1).join(" / ") })), items));
+}
+
+
+// LETTER FINDER
+// Finds which letter a title is listed under: A to Z without accents, "#" for
+// digits and symbols, and "…" for other scripts.
+function letterOf(title) {
+  const first = title.trim().normalize("NFD")[0]?.toUpperCase() ?? "#";
+  if (/[A-Z]/.test(first)) return first;
+  return /\p{L}/u.test(first) ? "\u2026" : "#";
+}
+
+
+// LETTER SECTION LISTER
+// Lists a section for each letter that has bookmarks, in alphabetical order.
+function letterSections() {
+  const order = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+  const items = folders.flatMap((folder) => folder.items).sort((a, b) => order.compare(a.title || a.url, b.title || b.url));
+  const groups = Map.groupBy(items, (item) => letterOf(item.title || item.url));
+  return LETTERS.filter((letter) => groups.has(letter)).map((letter) => section(
+    el("button", { type: "button", class: "section-name", tabindex: "-1", "data-letter": letter, text: letter, title: t("jumpToLetter") }),
+    groups.get(letter)));
+}
+
+
+
+// =============================================================================
+// JUMP GRID
+// =============================================================================
+
+
+// JUMP GRID OPENER
+// Opens the grid of letters over the list.
+function openJumpGrid() {
+  const names = new Set([...list.querySelectorAll("[data-letter]")].map((node) => node.dataset.letter));
+  const grid = el("div", { id: "jump-grid", role: "group", "aria-label": t("jumpToLetter") }, LETTERS.map((letter) =>
+    el("button", { type: "button", text: letter, disabled: !names.has(letter), onclick: () => {
+      closeJumpGrid();
+      const name = list.querySelector(`[data-letter="${letter}"]`);
+      name.closest("section").scrollIntoView({ block: "start" });
+      name.focus({ preventScroll: true });
+    } })));
+  grid.addEventListener("click", (event) => event.target === grid && closeJumpGrid());
+  grid.addEventListener("keydown", (event) => moveFocus(event, [...grid.querySelectorAll("button:enabled")]));
+  root.classList.add("jumping");
+  list.inert = true;
+  root.append(grid);
+  grid.querySelector("button:enabled")?.focus({ focusVisible: false });
+}
+
+
+// JUMP GRID CLOSER
+// Closes the grid of letters, if it is open.
+function closeJumpGrid() {
+  root.classList.remove("jumping");
+  list.inert = false;
+  document.getElementById("jump-grid")?.remove();
+}
+
+
+
+// =============================================================================
+// USING BOOKMARKS
+// =============================================================================
+
+
+// OPEN HANDLER
+// Opens what was selected; web pages are links the browser opens by itself.
+function onOpen(event) {
+  const heading = event.target.closest(".section-name");
+  if (heading && event.button === 0) {
+    if (heading.dataset.letter) openJumpGrid();
+    else showItemMenu(heading);
+    return;
+  }
+  const link = event.target.closest(".bookmark");
+  if (!link?.href || /^https?:/.test(link.href) || event.button > 1) return;
+  event.preventDefault();
+  openPage(link.href, event.ctrlKey || event.metaKey || event.button === 1);
+}
+
+
+// FOCUS MOVER
+// Moves focus from one of `nodes` to the nearest in an arrow key's direction.
+function moveFocus(event, nodes) {
+  const from = event.target.closest("a, button");
+  if (!KEYS[event.key] || event.ctrlKey || event.altKey || !nodes.includes(from)) return null;
+  event.preventDefault();
+  const boxes = new Map(nodes.map((node) => [node.getBoundingClientRect(), node]));
+  const start = [...boxes].find(([, node]) => node === from)[0];
+  const next = boxes.get(nearestBox(start, [...boxes.keys()], KEYS[event.key]));
+  next?.focus();
+  return next;
+}
+
+
+// LIST KEY HANDLER
+// Moves through the list with the arrow keys, and opens menus.
+function onKey(event) {
+  if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
+    event.preventDefault();
+    showItemMenu(event.target);
+    return;
+  }
+  const at = event.target.closest("section");
+  // Only the sections either side can hold the nearest one.
+  const near = [at?.previousElementSibling, at, at?.nextElementSibling].filter(Boolean);
+  const next = moveFocus(event, near.flatMap((node) => [...node.querySelectorAll(".section-name, .bookmark")]));
+  if (!next) return;
+  for (const node of list.querySelectorAll('[tabindex="0"]')) node.setAttribute("tabindex", "-1");
+  next.setAttribute("tabindex", "0");
+}
+
+
+// ITEM MENU SHOWER
+// Shows the menu of a bookmark or a folder's heading.
+function showItemMenu(target, point) {
+  const node = target.closest(".bookmark, [data-folder]");
+  if (!node) return;
+  const { left, bottom } = node.getBoundingClientRect();
+  const { x, y } = point ?? { x: left, y: bottom };
+  const items = node.dataset.folder ? folderMenu(folders.find((f) => f.id === node.dataset.folder)) : bookmarkMenu(node.dataset.id);
+  openMenu(items, { x, y, owner: node });
+}
+
+
+// BOOKMARK MENU LISTER
+// Lists one bookmark's commands.
+function bookmarkMenu(id) {
+  const { title, url } = folders.flatMap((folder) => folder.items).find((item) => item.id === id);
+  return [
+    { label: t("openNewTab"), disabled: !canOpen(url), run: () => openPage(url, true) },
+    { label: t("pinToStart"), disabled: !webUrl(url), run: () => {
+      pinPage(url, title);
+      toast(t("pinned"), [t("showStart"), () => showPage("start")]);
+    } },
+    { label: t("copyLink"), run: () => copyLink(url) },
+    null,
+    { label: t("editMenu"), run: () => editBookmark(id, title, url) },
+    { label: t("deleteMenu"), run: () => deleteBookmark(id, title || url) },
+  ];
+}
+
+
+// FOLDER MENU LISTER
+// Lists one folder's commands.
+function folderMenu({ id, title, items }) {
+  const urls = items.map((item) => item.url).filter(canOpen);
+  const openAll = () => urls.forEach((url) => openPage(url, true));
+  return [
+    { label: t("openAll", urls.length), disabled: !urls.length, run: () => {
+      if (urls.length <= MANY_TABS) openAll();
+      else confirm(t("openAllTitle", urls.length), t("openAllNote", title), t("open"), openAll);
+    } },
+    { label: t("pinToStart"), run: () => {
+      addOtherTile("bookmarks", undefined, id);
+      toast(t("pinned"), [t("showStart"), () => showPage("start")]);
+    } },
+  ];
+}
+
+
+// CONFIRMER
+// Asks before doing something that is hard to undo.
+function confirm(title, note, submit, run) {
+  openCard({ title, submit, onSubmit: () => void run(), fill: (rows) => rows.row({ label: note }) });
+}
+
+
+// BOOKMARK EDITOR
+// Opens a small dialog to change a bookmark's name and URL.
+function editBookmark(id, title, url) {
+  const next = { title, url };
+  openCard({
+    title: t("editBookmark"),
+    onSubmit: () => void chrome.bookmarks.update(id, next),
+    fill: (rows) => {
+      rows.row({ label: t("name"), below: true, control: textBox({ value: title, commit: (text) => void (next.title = text.trim()) }) });
+      rows.row({ label: t("link"), below: true, control: textBox({ value: url, commit: (text) => {
+        if (!URL.canParse(text.trim())) return t("badBookmark");
+        next.url = text.trim();
+        return "";
+      } }) });
+    },
+  });
+}
+
+
+// BOOKMARK DELETER
+// Asks, then deletes a bookmark from the browser.
+function deleteBookmark(id, title) {
+  confirm(t("deleteTitle"), title, t("deleteSubmit"), () => chrome.bookmarks.remove(id));
+}

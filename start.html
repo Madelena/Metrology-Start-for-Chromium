@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Start</title>
+  <link rel="icon" href="icons/icon-48.png">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/pages.css">
+  <link rel="stylesheet" href="styles/tiles.css">
+  <link rel="stylesheet" href="styles/metro.css">
+  <link rel="stylesheet" href="styles/fluent.css">
+  <link rel="stylesheet" href="styles/dialog.css">
+  <!-- Not a module, so the theme is set before the first paint. -->
+  <script src="src/boot.js"></script>
+  <script type="module" src="src/start.js"></script>
+</head>
+<body>
+  <div id="backdrop" aria-hidden="true"><div id="picture"></div><div id="tint"></div></div>
+  <div id="pages">
+    <main id="start-page">
+      <header id="top-bar"></header>
+      <div id="surface"></div>
+      <footer id="bottom-bar"></footer>
+    </main>
+    <section id="bookmarks-page" inert></section>
+  </div>
+  <div id="toast" role="status"></div>
+</body>
+</html>

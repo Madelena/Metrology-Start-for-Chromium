@@ -1,0 +1,18 @@
+/* =============================================================================
+   METRO
+   =============================================================================
+   The Metro tile style: square, accent-filled tiles with white text. */
+
+
+/* TILE FILL */
+:root:not([data-tile-style="fluent"]) .tile {
+  --fill: color-mix(in srgb, var(--tile-color, var(--accent-dark1)) 90%, transparent);
+  --tile-text: #fff;
+  --tile-light: 255 255 255;
+  --today: #fff;
+  --today-text: #1b1b1b;
+  /* Tiles are dark in either theme. */
+  --reveal-near: .25;
+  --reveal-far: .1;
+  --reveal-border: .55;
+}

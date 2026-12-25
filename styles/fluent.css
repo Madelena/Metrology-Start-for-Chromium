@@ -1,0 +1,55 @@
+/* =============================================================================
+   FLUENT
+   =============================================================================
+   The Fluent tile style: rounded, translucent tiles in the theme's colors. */
+
+
+/* TILE FILL */
+:root[data-tile-style="fluent"] .tile {
+  --fill: rgb(255 255 255 / .12);
+  --tile-text: var(--text);
+  --tile-light: var(--light);
+  --stroke: rgb(255 255 255 / .09);
+  --elevation: rgb(0 0 0 / .4);
+  --today: var(--accent);
+  --today-text: #fff;
+}
+:root[data-tile-style="fluent"][data-theme="light"] .tile {
+  --fill: rgb(255 255 255 / .7);
+  --tile-text: #1b1b1b;
+  --stroke: rgb(0 0 0 / .07);
+  --elevation: rgb(0 0 0 / .16);
+}
+:root[data-tile-style="fluent"] .tile[data-color="own"] {
+  --fill: color-mix(in srgb, var(--tile-color, var(--accent-dark1)) 90%, transparent);
+  --tile-text: #fff;
+  --tile-light: 255 255 255;
+  --today: #fff;
+  --today-text: #1b1b1b;
+}
+
+
+/* ELEVATION */
+:root[data-tile-style="fluent"] .plate {
+  box-shadow: 0 1.5px 4px var(--elevation);
+  background: linear-gradient(var(--fill) 0 0), var(--backplate, none);
+}
+:root[data-tile-style="fluent"] .plate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--stroke);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+
+/* TILE BACKPLATE AND TILE BLUR */
+:root[data-tile-style="fluent"][data-tile-backplate] .plate { --backplate: linear-gradient(rgb(31 31 31 / .7) 0 0); }
+:root[data-tile-style="fluent"][data-tile-backplate][data-theme="light"] .plate { --backplate: linear-gradient(rgb(230 230 230 / .7) 0 0); }
+:root[data-tile-style="fluent"][data-tile-blur] .plate { backdrop-filter: blur(30px) saturate(1.25); }
+
+
+/* ROUND BUTTONS
+   Metrology Start insets its Fluent rail buttons the same way. */
+:root[data-tile-style="fluent"] .round { width: 36px; height: 36px; margin: 2px; }

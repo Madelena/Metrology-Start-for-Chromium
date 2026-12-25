@@ -1,0 +1,15 @@
+{
+  "name": "metrology-start-for-chromium",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Live tiles for the new tab page. The packages here only run the tests; the extension itself has none.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}

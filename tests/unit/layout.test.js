@@ -1,0 +1,105 @@
+// =============================================================================
+// LAYOUT TESTS
+// =============================================================================
+// Pins how src/model/layout.js reads, clamps and writes layout.json.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { firstLayout, newShade, newTile, readLayout, writeLayout } from "../../src/model/layout.js";
+import { calendarUrl, hostOf, originPattern, webUrl } from "../../src/model/links.js";
+import { contrastWithWhite, dominantColor, hexColor, PALETTE, readableFill } from "../../src/model/color.js";
+
+const fixture = (name) =>
+  JSON.parse(readFileSync(new URL(`../fixtures/${name}`, import.meta.url), "utf8"));
+
+test("a layout comes back the same after a round trip", () => {
+  const { layout } = readLayout(fixture("layout-full.json"));
+  const once = writeLayout(layout);
+  assert.deepEqual(writeLayout(readLayout(once).layout), once);
+  assert.deepEqual(readLayout(once).skipped, 0);
+});
+
+test("a Metrology Start layout keeps its website, feed and calendar tiles", () => {
+  const { layout, skipped } = readLayout(fixture("layout-full.json"));
+  const tiles = layout.groups.flatMap((g) => g.tiles);
+  assert.deepEqual(tiles.map((t) => t.id), [
+    "rss:https://example.com/news.xml", "calendar:", "url:https://example.com/"]);
+  assert.equal(skipped, 10);
+  assert.equal(tiles[0].opensSite, true);
+  assert.deepEqual(tiles[0].feedLook, { showPicture: false, showDescription: true, headlineLines: 2 });
+  assert.equal(tiles[1].feeds[0].url, "ics:https://calendar.example.com/ical/secret-token/basic.ics");
+  assert.equal(tiles[1].label, "Team calendar");
+  assert.equal(tiles[2].siteIcon, "", "a file path cannot be read here");
+  assert.equal(layout.theme, "dark");
+  assert.equal(layout.tileStyle, "fluent");
+  assert.equal(layout.cells, 8);
+});
+
+test("nonsense is clamped rather than thrown", () => {
+  for (const bad of [null, 5, "x", [], {}, { groups: 7 }, { groups: [null, { tiles: "no" }] }]) {
+    assert.deepEqual(readLayout(bad).layout.groups, []);
+  }
+  const { layout } = readLayout({
+    columns: 99, cells: 7, theme: "purple", accent: "red", scroll: "sideways",
+    groups: [{ column: -4, name: 9, tiles: [
+      { id: "url:example.com", size: 12, row: 3, color: "javascript:", image: "file:///c:/x.png" },
+      { id: "url:javascript:alert(1)" }, { id: "rss:file:///etc/passwd" }, { id: "nope" }, null,
+      { id: "weather:900,2" }, { id: "clock:Nowhere/Land" }, { id: "clock:Europe/Berlin" },
+    ] }],
+  });
+  assert.equal(layout.columns, 6);
+  assert.equal(layout.cells, 6);
+  assert.equal(layout.theme, "automatic");
+  assert.equal(layout.scroll, "horizontal");
+  const [tile, ...rest] = layout.groups[0].tiles;
+  assert.equal(tile.id, "url:https://example.com/");
+  assert.deepEqual([tile.size, tile.row, tile.col, tile.color, tile.image], [3, -1, -1, "auto", ""]);
+  assert.deepEqual(rest.map((t) => t.id), ["weather:", "clock:", "clock:Europe/Berlin"]);
+});
+
+test("only options that differ from their defaults are written", () => {
+  const { layout } = readLayout({ groups: [{ tiles: [{ id: "url:https://a.example/", size: 1, row: 0, col: 0 }] }] });
+  assert.deepEqual(writeLayout(layout).groups[0].tiles[0],
+    { id: "url:https://a.example/", size: 1, live: true, row: 0, col: 0 });
+  assert.deepEqual(newShade(), { on: ["darken"], darken: 45, gradient: 50, accent: 45, blur: 50 });
+});
+
+test("the first layout names no website", () => {
+  const text = JSON.stringify(writeLayout(firstLayout(["a", "b"])));
+  assert.doesNotMatch(text, /https?:/);
+});
+
+test("newTile makes an unplaced Medium tile", () => {
+  const tile = newTile("rss:https://example.com/feed", { label: " News " });
+  assert.deepEqual([tile.size, tile.row, tile.col, tile.label], [1, -1, -1, "News"]);
+});
+
+test("URLs are read strictly", () => {
+  assert.equal(webUrl("example.com/a b"), "https://example.com/a%20b");
+  assert.equal(webUrl("localhost:8080/x"), "https://localhost:8080/x");
+  assert.equal(webUrl(" HTTP://Example.com "), "http://example.com/");
+  for (const bad of ["", "javascript:alert(1)", "file:///c:/x", "hello", "data:text/html,x", null]) {
+    assert.equal(webUrl(bad), "");
+  }
+  assert.equal(calendarUrl("webcal://cal.example.com/a.ics"), "https://cal.example.com/a.ics");
+  assert.equal(calendarUrl("http://cal.example.com/a.ics"), "");
+  assert.equal(calendarUrl("http://127.0.0.1:99/a.ics"), "http://127.0.0.1:99/a.ics");
+  assert.equal(hostOf("https://www.example.com/secret"), "example.com");
+  assert.equal(originPattern("https://example.com:8080/feed.xml"), "https://example.com/*");
+});
+
+test("tile fills keep white text readable", () => {
+  for (const color of PALETTE) assert.ok(contrastWithWhite(readableFill(color)) >= 4.5, color);
+  assert.equal(readableFill("#0050ef"), "#0050ef");
+  assert.equal(hexColor("#ABC"), "#aabbcc");
+  assert.equal(hexColor("abc"), "");
+});
+
+test("dominantColor ignores gray and stray pixels", () => {
+  const pixels = (...runs) => runs.flatMap(([n, rgba]) => Array.from({ length: n }, () => rgba).flat());
+  const white = [255, 255, 255, 255], red = [200, 30, 40, 255], clear = [0, 200, 0, 0];
+  assert.equal(dominantColor(pixels([60, white], [30, red], [10, clear])), "#c81e28");
+  assert.equal(dominantColor(pixels([100, white])), "");
+  assert.equal(dominantColor(pixels([999, white], [1, red])), "");
+});

@@ -1,0 +1,341 @@
+// =============================================================================
+// LAYOUT
+// =============================================================================
+// The layout's shape: its defaults, and reading and writing layout.json, which
+// shares Metrology Start's keys.
+
+import { hexColor } from "./color.js";
+import { calendarUrl, webUrl } from "./links.js";
+import { isPlaced } from "./arrange.js";
+
+export const SIZE = { small: 0, medium: 1, wide: 2, large: 3 };
+export const SIZE_NAMES = ["small", "medium", "wide", "large"];
+export const SHADE_EFFECTS = ["darken", "gradient", "accent", "blur"];
+export const DEFAULT_ACCENT = "#0078d4";
+
+const SHADE_STRENGTHS = { darken: 45, gradient: 50, accent: 45, blur: 50 };
+const FEED_LOOK = { showPicture: true, showDescription: false, headlineLines: 0 };
+
+// Each layout option's allowed values, the default first.
+const CHOICES = {
+  theme: ["automatic", "light", "dark"],
+  tileStyle: ["metro", "fluent"],
+  scroll: ["horizontal", "vertical"],
+  background: ["flat", "picture", "acrylic"],
+  liveTileAnimation: ["slide", "flip"],
+};
+
+// Each tile option's allowed values, the default first.
+const TILE_CHOICES = {
+  iconSize: ["default", "large", "fit"],
+  iconFace: ["auto", "always", "never"],
+  units: ["automatic", "celsius", "fahrenheit"],
+};
+
+const FLAGS = { backgroundShade: true, tileBlur: false, tileBackplate: false };
+
+// The kinds of tile, by the prefix of their id.
+const KINDS = ["url", "rss", "calendar", "weather", "clock", "bookmarks", "topsites", "recent"];
+
+let nextKey = 1;
+
+
+// KEY MAKER
+// Makes a key that tells one tile or group from another while the page is open.
+export function newKey() {
+  return "k" + nextKey++;
+}
+
+
+// CHOICE PICKER
+// Picks `value` when `choices` has it, else the first of them.
+function pick(choices, value) {
+  return choices.includes(value) ? value : choices[0];
+}
+
+
+// NUMBER CLAMPER
+// Clamps `value` to a whole number from `min` to `max`, or gives `fallback`
+// when it is not a number.
+export function clamp(value, min, max, fallback = min) {
+  const n = Math.round(Number(value));
+  return value == null || !Number.isFinite(n) ? fallback : Math.min(max, Math.max(min, n));
+}
+
+
+// TEXT CLEANER
+// Cleans a saved name: a string, trimmed and at most `max` characters.
+function cleanText(value, max = 200) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+
+// PICTURE CLEANER
+// Cleans a picture's address: "image:" and a key in src/model/store.js, or a
+// web URL; "" for a file path, which a web page cannot read.
+function cleanPicture(value) {
+  const text = cleanText(value, 4000);
+  return /^image:[\w-]+$/.test(text) ? text : webUrl(/^https?:/i.test(text) ? text : "");
+}
+
+
+// COLOR CHOICE CLEANER
+// Cleans a color setting to "auto", "accent" or "#rrggbb".
+function cleanColor(value) {
+  return value === "accent" ? value : hexColor(value) || "auto";
+}
+
+
+
+// =============================================================================
+// TILES
+// =============================================================================
+// A tile's id says what it is; the rest is how it looks.
+
+
+// TILE KIND READER
+// Reads what a tile is from its id, or "" for a kind this extension lacks.
+export function tileKind(tile) {
+  const prefix = String(tile.id).split(":", 1)[0];
+  return String(tile.id).includes(":") && KINDS.includes(prefix) ? prefix : "";
+}
+
+
+// TILE TARGET READER
+// Reads what follows the prefix in a tile's id: a URL, folder, place or zone.
+export function tileTarget(tile) {
+  return tile.id.slice(tile.id.indexOf(":") + 1);
+}
+
+
+// TILE MAKER
+// Makes a new tile, not yet placed, with every option it leaves out at its
+// default.
+export function newTile(id, options = {}) {
+  return readTile({ id, size: SIZE.medium, ...options });
+}
+
+
+// FEED LOOK READER
+// Reads how a feed's headlines show, filling in the defaults.
+function readFeedLook(raw = {}) {
+  return {
+    showPicture: raw?.showPicture ?? FEED_LOOK.showPicture,
+    showDescription: raw?.showDescription ?? FEED_LOOK.showDescription,
+    headlineLines: clamp(raw?.headlineLines, 0, 6),
+  };
+}
+
+
+// FEED READER
+// Reads one added source, or null when its URL is neither a feed's nor, after
+// "ics:", a calendar's.
+function readFeed(raw) {
+  const text = String(raw?.url ?? "");
+  const url = text.startsWith("ics:")
+    ? calendarUrl(text.slice(4)) && "ics:" + calendarUrl(text.slice(4))
+    : webUrl(text);
+  return url ? { url, on: raw.on !== false, ...readFeedLook(raw) } : null;
+}
+
+
+// SHADE READER
+// Reads a tile's Custom shade, or null for Auto.
+function readShade(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const shade = { on: SHADE_EFFECTS.filter((e) => raw.on?.includes?.(e)) };
+  for (const e of SHADE_EFFECTS) shade[e] = clamp(raw[e], 0, 100, SHADE_STRENGTHS[e]);
+  return shade;
+}
+
+
+// CUSTOM SHADE MAKER
+// Makes the shade a tile starts with on turning Custom.
+export function newShade() {
+  return readShade({ on: ["darken"] });
+}
+
+
+// TILE ID READER
+// Reads a tile's id with its target checked, "" when nothing can show it.
+function readTileId(raw) {
+  const id = String(raw.id ?? "");
+  const kind = tileKind({ id });
+  const target = id.slice(id.indexOf(":") + 1);
+  if (kind === "url" || kind === "rss") return webUrl(target) && `${kind}:${webUrl(target)}`;
+  if (kind === "weather") {
+    const place = target.split(",").map(Number);
+    const valid = place.length === 2 && Math.abs(place[0]) <= 90 && Math.abs(place[1]) <= 180;
+    return valid ? `weather:${place.join(",")}` : "weather:";
+  }
+  if (kind === "clock") return `clock:${isZone(target) ? target : ""}`;
+  if (kind === "bookmarks") return `bookmarks:${target.replace(/\W/g, "")}`;
+  return kind && `${kind}:`;
+}
+
+
+// TIME ZONE CHECKER
+// Checks whether the browser knows a time zone by this name.
+export function isZone(name) {
+  try {
+    return Boolean(name && new Intl.DateTimeFormat("en", { timeZone: name }));
+  } catch {
+    return false;
+  }
+}
+
+
+// TILE READER
+// Reads a tile from layout.json, clamping every value, or null when this
+// extension has no such kind of tile.
+export function readTile(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const feeds = Array.isArray(raw.feeds) ? raw.feeds.map(readFeed).filter(Boolean) : [];
+  let source = raw;
+  // Metrology Start keeps a calendar tile's link in its id, but here a calendar
+  // tile holds any number of them.
+  if (String(raw.id).startsWith("rss:ics:")) {
+    const feed = readFeed({ url: raw.id.slice(4) });
+    if (!feed) return null;
+    if (!feeds.some((f) => f.url === feed.url)) feeds.unshift(feed);
+    source = { ...raw, id: "calendar:" };
+  }
+  const id = readTileId(source);
+  if (!id) return null;
+  const tile = {
+    key: newKey(),
+    id,
+    size: clamp(raw.size, 0, 3, SIZE.medium),
+    row: clamp(raw.row, -1, 9999, -1),
+    col: clamp(raw.col, -1, 7, -1),
+    live: raw.live !== false,
+    label: cleanText(raw.label),
+    showName: raw.showName !== false,
+    image: cleanPicture(raw.image),
+    siteName: cleanText(raw.siteName),
+    siteIcon: cleanPicture(raw.siteIcon),
+    siteColor: hexColor(raw.siteColor),
+    color: cleanColor(raw.color),
+    shade: readShade(raw.shade),
+    opensSite: raw.opensSite === true,
+    feedLook: readFeedLook(raw.feedLook),
+    feeds,
+    place: cleanText(raw.place),
+    link: webUrl(raw.link),
+  };
+  for (const [key, choices] of Object.entries(TILE_CHOICES)) tile[key] = pick(choices, raw[key]);
+  // One coordinate alone places nothing.
+  if (!isPlaced(tile)) tile.row = tile.col = -1;
+  return tile;
+}
+
+
+// DIFFERENCE KEEPER
+// Keeps the keys of `value` that differ from `defaults`.
+function differing(value, defaults) {
+  return Object.fromEntries(
+    Object.keys(defaults).filter((k) => value[k] !== defaults[k]).map((k) => [k, value[k]]));
+}
+
+
+// TILE WRITER
+// Writes a tile for layout.json, leaving out options at their defaults.
+export function writeTile(tile) {
+  const json = { id: tile.id, size: tile.size, live: tile.live };
+  if (isPlaced(tile)) Object.assign(json, { row: tile.row, col: tile.col });
+  for (const key of ["label", "image", "siteName", "siteIcon", "siteColor", "place", "link"]) {
+    if (tile[key]) json[key] = tile[key];
+  }
+  if (!tile.showName) json.showName = false;
+  if (tile.opensSite) json.opensSite = true;
+  if (tile.color !== "auto") json.color = tile.color;
+  for (const [key, choices] of Object.entries(TILE_CHOICES)) {
+    if (tile[key] !== choices[0]) json[key] = tile[key];
+  }
+  if (tile.shade) json.shade = tile.shade;
+  const look = differing(tile.feedLook, FEED_LOOK);
+  if (Object.keys(look).length) json.feedLook = look;
+  if (tile.feeds.length) {
+    json.feeds = tile.feeds.map((f) => ({ url: f.url, on: f.on, ...differing(f, FEED_LOOK) }));
+  }
+  return json;
+}
+
+
+
+// =============================================================================
+// THE WHOLE LAYOUT
+// =============================================================================
+
+
+// GROUP MAKER
+// Makes a group; a group left empty is dropped when the layout is saved.
+export function newGroup(tiles = [], column = 0, name = "") {
+  return { key: newKey(), name, column, tiles };
+}
+
+
+// LAYOUT READER
+// Reads layout.json, from here or from Metrology Start, clamping every value;
+// returns the layout and how many tiles it had to skip.
+export function readLayout(raw) {
+  const json = raw && typeof raw === "object" ? raw : {};
+  let skipped = 0;
+  const groups = (Array.isArray(json.groups) ? json.groups : []).map((g) => {
+    const saved = Array.isArray(g?.tiles) ? g.tiles : [];
+    const tiles = saved.map(readTile).filter(Boolean);
+    skipped += saved.length - tiles.length;
+    return newGroup(tiles, clamp(g?.column, 0, 5), cleanText(g?.name));
+  }).filter((g) => g.tiles.length);
+  const layout = {
+    version: 1,
+    columns: clamp(json.columns, 1, 6, 3),
+    cells: json.cells === 8 ? 8 : 6,
+    accent: hexColor(json.accent) || DEFAULT_ACCENT,
+    backgroundColor: cleanColor(json.backgroundColor),
+    backgroundPicture: cleanPicture(json.backgroundPicture),
+    groups,
+  };
+  for (const [key, choices] of Object.entries(CHOICES)) layout[key] = pick(choices, json[key]);
+  for (const [key, value] of Object.entries(FLAGS)) {
+    layout[key] = typeof json[key] === "boolean" ? json[key] : value;
+  }
+  return { layout, skipped };
+}
+
+
+// LAYOUT WRITER
+// Writes a layout as layout.json holds it, without keys or empty groups.
+export function writeLayout(layout) {
+  const json = { version: 1, columns: layout.columns, cells: layout.cells };
+  for (const key of Object.keys(CHOICES)) json[key] = layout[key];
+  json.accent = layout.accent;
+  if (layout.backgroundColor !== "auto") json.backgroundColor = layout.backgroundColor;
+  if (layout.backgroundPicture) json.backgroundPicture = layout.backgroundPicture;
+  Object.assign(json, differing(layout, FLAGS));
+  json.groups = layout.groups.filter((g) => g.tiles.length).map((g) => ({
+    name: g.name, column: g.column, tiles: g.tiles.map(writeTile),
+  }));
+  return json;
+}
+
+
+// FIRST LAYOUT MAKER
+// Makes the layout a new install starts with, which needs no network until a
+// place or feed is chosen; `names` gives its two groups' names.
+export function firstLayout(names = ["", ""]) {
+  return readLayout({
+    groups: [
+      { name: names[0], column: 0, tiles: [
+        { id: "calendar:", size: SIZE.wide, row: 0, col: 0 },
+        { id: "weather:", size: SIZE.wide, row: 2, col: 0 },
+        { id: "clock:", size: SIZE.medium, row: 0, col: 4 },
+      ] },
+      { name: names[1], column: 1, tiles: [
+        { id: "topsites:", size: SIZE.large, row: 0, col: 0 },
+        { id: "bookmarks:", size: SIZE.medium, row: 0, col: 4 },
+        { id: "recent:", size: SIZE.wide, row: 4, col: 0 },
+      ] },
+    ],
+  }).layout;
+}

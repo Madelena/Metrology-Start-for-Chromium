@@ -1,0 +1,33 @@
+# Glossary
+
+Terms shared with Metrology Start keep its meaning. Add a term here before using a new one in code or in the interface.
+
+| Term | Meaning |
+| --- | --- |
+| Accent color | The color Metro tiles, buttons and focus use |
+| All bookmarks | The page below the tiles that lists every bookmark |
+| Anchor | The tile being placed, which others make room for |
+| Backdrop | What is drawn behind the tiles: Flat color, Picture or Acrylic |
+| Branding | The name and small icon along a tile's bottom edge |
+| Cell | One 48px square of the grid |
+| Drop slot | The outline showing where a dragged tile will land |
+| Face | One screenful of a tile. The static face has the icon; live faces have content |
+| Flip | Moving a tile to its next face |
+| Group | Named tiles that move together |
+| Group column | A vertical stack of groups, used when Scroll direction is Vertical |
+| Insert bar | The line showing where a dragged group will land |
+| Lift | The copy of a tile that follows the pointer during a drag |
+| Live tile source | A feed or calendar whose items become live faces |
+| New group zone | Where a dragged tile starts a new group |
+| Origin | A site's scheme, host and port, which is what a site permission covers |
+| Pull | Scrolling on past the end of the tiles, with resistance, to reach All bookmarks |
+| Reveal | The light that follows the pointer over tiles |
+| Scroll direction | Horizontal, as in Windows 8, or Vertical, as in Metrology Start |
+| Source status | The line under a source saying when it was last read |
+| Theme | Automatic, Light or Dark |
+| Tile backplate | A solid layer under a Fluent tile's fill |
+| Tile blur | Blurring the background behind Fluent tiles |
+| Tile color | A tile's own fill: Automatic, Accent color or Custom |
+| Tile shade | How a picture is darkened, tinted or blurred under text |
+| Tile style | Metro or Fluent |
+| Tilt | A pressed tile leaning toward the pointer |

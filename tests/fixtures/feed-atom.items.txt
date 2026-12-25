@@ -1,0 +1,21 @@
+title: Fixture Atom Feed
+site: https://atom.example.com/
+items: 3
+---
+title: Two links, the alternate one second
+link: https://atom.example.com/posts/1
+image: https://atom.example.com/img/1.jpg
+published: 1733850000 (2024-12-10T17:00:00Z)
+description: A summary with a link & an entity.
+---
+title: Only updated, only content, a relative link
+link: 
+image: 
+published: 1733745600 (2024-12-09T12:00:00Z)
+description: Heading Content as the description.
+---
+title: <b>Markup</b> in a title &amp; a mailto link
+link: 
+image: 
+published: 0
+description: Plain text summary, no date

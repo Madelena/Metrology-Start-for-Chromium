@@ -1,0 +1,133 @@
+/* =============================================================================
+   TOKENS
+   =============================================================================
+   The numbers and colors from _docs/design-spec.md that the other stylesheets
+   use, set by the attributes src/boot.js puts on <html>. */
+
+
+/* GRID
+   Lengths in design pixels; src/view/surface.js has the same PITCH, GAP,
+   COLUMN_GAP and HEADER. */
+:root {
+  /* One design pixel, larger than a CSS pixel as in Metrology Start's full
+     screen. */
+  --u: 1.25px;
+  --cell: calc(48 * var(--u));
+  --gap: calc(4 * var(--u));
+  --pitch: calc(52 * var(--u));
+  --column-gap: calc(32 * var(--u));
+  --group-gap: calc(24 * var(--u));
+  --header: calc(32 * var(--u));
+
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --page-slide: 250ms cubic-bezier(.1, .9, .2, 1);
+  --push: 200ms cubic-bezier(.1, .9, .2, 1);
+}
+
+@media (max-height: 640px), (max-width: 760px) {
+  :root { --u: 1px; }
+}
+
+
+/* ACCENT
+   Windows makes its darker accents in steps; these come close to them. */
+:root {
+  --accent: #0078d4;
+  --accent-dark1: color-mix(in srgb, var(--accent) 75%, black);
+  --accent-dark2: color-mix(in srgb, var(--accent) 45%, black);
+}
+
+
+/* THEMES */
+:root {
+  color-scheme: dark;
+  --text: #fff;
+  --quiet: rgb(255 255 255 / .7);
+  --page: #1f1f1f;
+  --tint: rgb(31 31 31 / .65);
+  --card: #2b2b2b;
+  --row: rgb(255 255 255 / .05);
+  --row-line: rgb(0 0 0 / .1);
+  --line: rgb(255 255 255 / .2);
+  --hover: rgb(255 255 255 / .09);
+  --pressed: rgb(255 255 255 / .05);
+  --control: rgb(255 255 255 / .07);
+  --control-line: rgb(255 255 255 / .16);
+  --error: #ff99a4;
+  --link: color-mix(in srgb, var(--accent) 45%, white);
+  --card-shadow: 0 6px 20px rgb(0 0 0 / .55);
+  --light: 255 255 255;
+  --reveal-near: .25;
+  --reveal-far: .1;
+  --reveal-border: .55;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --text: #1b1b1b;
+  --quiet: rgb(0 0 0 / .66);
+  --page: #e6e6e6;
+  --tint: rgb(230 230 230 / .6);
+  --card: #f9f9f9;
+  --row: rgb(255 255 255 / .7);
+  --row-line: rgb(0 0 0 / .06);
+  --line: rgb(0 0 0 / .2);
+  --hover: rgb(0 0 0 / .06);
+  --pressed: rgb(0 0 0 / .03);
+  --control: rgb(255 255 255 / .8);
+  --control-line: rgb(0 0 0 / .2);
+  --error: #b10e1c;
+  --link: color-mix(in srgb, var(--accent) 80%, black);
+  --card-shadow: 0 6px 20px rgb(0 0 0 / .26);
+  --light: 0 0 0;
+  --reveal-near: .15;
+  --reveal-far: .06;
+  --reveal-border: .35;
+}
+
+/* A background color of its own is always dark enough for white text. */
+:root[data-colored][data-background="flat"] #pages {
+  --text: #fff;
+  --quiet: rgb(255 255 255 / .75);
+  --hover: rgb(255 255 255 / .12);
+  --pressed: rgb(255 255 255 / .07);
+  --control: rgb(255 255 255 / .1);
+  --control-line: rgb(255 255 255 / .25);
+  --line: rgb(255 255 255 / .3);
+}
+
+
+/* CORNERS */
+:root { --radius: 0px; --radius-large: 0px; --reveal-width: 2px; }
+:root[data-tile-style="fluent"] { --radius: 4px; --radius-large: 8px; --reveal-width: 1px; }
+
+
+/* BASE ELEMENTS */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--page); color: var(--text); font: 14px/1.4 var(--font); }
+h1, h2, h3, p { margin: 0; font: inherit; }
+button, input, select { font: inherit; color: inherit; }
+a { color: inherit; }
+[hidden] { display: none !important; }
+
+.icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Two rings, so one of them shows against any tile or background. */
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}
