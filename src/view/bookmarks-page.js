@@ -111,13 +111,44 @@ export function closeFilter() {
 }
 
 
+// HIDDEN FOLDER READER
+// Reads the ids of the hidden folders. They stay out of the layout, as a backup
+// would hide other folders in another browser.
+function readHidden() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem("hiddenFolders")));
+  } catch {
+    return new Set();
+  }
+}
+
+
+// FOLDER HIDER
+// Hides or shows folders by their ids, and draws the list again.
+function setHidden(ids, hide) {
+  const hidden = readHidden();
+  for (const id of ids) hidden[hide ? "add" : "delete"](id);
+  localStorage.setItem("hiddenFolders", JSON.stringify([...hidden]));
+  draw();
+}
+
+
+// HIDDEN FOLDER LISTER
+// Lists the hidden folders that have bookmarks.
+function hiddenFolders() {
+  const hidden = readHidden();
+  return folders.filter(({ id, items }) => hidden.has(id) && items.length);
+}
+
+
 // BOOKMARK MATCHER
 // Matches the bookmarks with what is typed in the filter, and returns the
-// folders that have any, with only those.
+// folders in view that have any, with only those.
 function matchingFolders() {
   const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = ({ title, url }) => words.every((word) => `${title} ${url}`.toLowerCase().includes(word));
-  return folders.map((folder) => ({ ...folder, items: folder.items.filter(matches) })).filter((folder) => folder.items.length);
+  const hidden = readHidden();
+  return folders.filter(({ id }) => !hidden.has(id)).map((folder) => ({ ...folder, items: folder.items.filter(matches) })).filter((folder) => folder.items.length);
 }
 
 
@@ -156,7 +187,14 @@ function draw() {
   const typed = filter.value.trim(), shown = matchingFolders();
   const sections = view === "letters" ? letterSections(shown) : folderSections(shown);
   list.classList.toggle("filtered", Boolean(typed));
-  list.replaceChildren(...(sections.length ? sections : [el("div", { class: "page-note" }, el("p", { text: typed ? t("noMatches", typed) : t("noBookmarks") }))]));
+  const hidden = hiddenFolders().length;
+  const note = typed ? t("noMatches", typed) : t(hidden ? "allFoldersHidden" : "noBookmarks");
+  list.replaceChildren(...(sections.length ? sections : [el("div", { class: "page-note" }, el("p", { text: note }))]));
+  if (hidden) {
+    list.append(el("button", {
+      type: "button", id: "hidden-folders", class: "button", text: t("hiddenFolders", hidden), "aria-haspopup": "menu", onclick: showHiddenMenu,
+    }));
+  }
   list.scrollTop = top;
   list.querySelector(".bookmark, .section-name")?.setAttribute("tabindex", "0");
 }
@@ -337,7 +375,41 @@ function folderMenu({ id, title, items }) {
       addAutoGroup("bookmarks", undefined, id);
       toast(t("pinned"), [t("showStart"), () => showPage("start")]);
     } },
+    null,
+    { label: t("hideFolder"), run: () => hideFolder(id, title) },
   ];
+}
+
+
+// FOLDER HIDE COMMAND
+// Hides a folder, moves the focus to the one that takes its place, and offers
+// to undo it.
+function hideFolder(id, title) {
+  const names = () => [...list.querySelectorAll("[data-folder]")];
+  const place = names().findIndex((node) => node.dataset.folder === id);
+  setHidden([id], true);
+  (names()[place] ?? names().at(-1) ?? document.getElementById("hidden-folders"))?.focus({ preventScroll: true, focusVisible: false });
+  toast(t("folderHidden", title), [t("undo"), () => showFolders([id])]);
+}
+
+
+// FOLDER SHOWER
+// Shows hidden folders again, and goes to the first of them.
+function showFolders(ids) {
+  setHidden(ids, false);
+  const name = list.querySelector(`[data-folder="${ids[0]}"]`);
+  name?.closest("section").scrollIntoView({ block: "nearest" });
+  (name ?? list.querySelector('[tabindex="0"]'))?.focus({ preventScroll: true, focusVisible: false });
+}
+
+
+// HIDDEN MENU SHOWER
+// Shows the menu of hidden folders, each of which can be shown again.
+function showHiddenMenu({ currentTarget: owner }) {
+  const hidden = hiddenFolders(), { left, bottom } = owner.getBoundingClientRect();
+  const items = hidden.map(({ id, title }) => ({ label: t("showFolder", title), run: () => showFolders([id]) }));
+  if (hidden.length > 1) items.push(null, { label: t("showAllFolders"), run: () => showFolders(hidden.map(({ id }) => id)) });
+  openMenu(items, { x: left, y: bottom, owner });
 }
 
 

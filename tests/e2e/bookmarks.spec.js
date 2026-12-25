@@ -151,6 +151,60 @@ test.describe("the list", () => {
     });
   }
 
+  test("a folder's name scrolls away with its bookmarks", async ({ start }) => {
+    await fill(start);
+    await start.evaluate(async () => {
+      const [{ id }] = await chrome.bookmarks.search({ title: "Reading" });
+      for (let i = 0; i < 90; i++) await chrome.bookmarks.create({ parentId: id, title: `page ${i}`, url: `https://${i}.test/` });
+    });
+    await start.locator("#to-bookmarks").click();
+    await expect(start.locator(".bookmark")).toHaveCount(93);
+    await start.locator("#bookmarks-list").evaluate((list) => (list.scrollTop = 60));
+    const overlaps = await start.locator("#bookmarks-list").evaluate((list) => {
+      const { bottom } = list.querySelector("h2").getBoundingClientRect();
+      return bottom > list.querySelector(".bookmark").getBoundingClientRect().top;
+    });
+    expect(overlaps).toBe(false);
+  });
+
+  test("hides a folder, and shows it again", async ({ start }) => {
+    await fill(start);
+    await start.evaluate(async () => {
+      const [{ children: [bar] }] = await chrome.bookmarks.getTree();
+      const { id } = await chrome.bookmarks.create({ parentId: bar.id, title: "Recipes" });
+      await chrome.bookmarks.create({ parentId: id, title: "Soup", url: "https://soup.test/" });
+    });
+    // Chooses a command from a folder's menu.
+    const hide = async (name) => {
+      await start.locator(".section-name", { hasText: name }).click({ button: "right" });
+      await start.getByRole("menuitem", { name: "Hide" }).click();
+    };
+    await start.locator("#to-bookmarks").click();
+    await expect(start.locator(".bookmark")).toHaveCount(4);
+    await hide("Reading");
+    await expect(start.locator(".bookmark")).toHaveText(["Soup"]);
+    await expect(start.locator(".section-name", { hasText: "Recipes" })).toBeFocused();
+    await start.locator("#toast").getByRole("button", { name: "Undo" }).click();
+    await expect(start.locator(".bookmark")).toHaveCount(4);
+    await expect(start.locator("#hidden-folders")).toHaveCount(0);
+
+    await hide("Reading");
+    await start.getByRole("button", { name: "A to Z" }).click();
+    await expect(start.locator(".bookmark")).toHaveText(["Soup"]);
+    await start.getByRole("button", { name: "By folder" }).click();
+    await start.reload();
+    await start.locator("#to-bookmarks").click();
+    await hide("Recipes");
+    await expect(start.getByText("Every folder with bookmarks is hidden")).toBeVisible();
+    await start.getByRole("button", { name: "Hidden folders (2)" }).click();
+    await start.getByRole("menuitem", { name: "Show Recipes" }).click();
+    await expect(start.locator(".bookmark")).toHaveText(["Soup"]);
+    await start.getByRole("button", { name: "Hidden folders (1)" }).click();
+    await start.getByRole("menuitem", { name: "Show Reading" }).click();
+    await expect(start.locator(".bookmark")).toHaveCount(4);
+    await expect(start.locator("#hidden-folders")).toHaveCount(0);
+  });
+
   test("pins, edits and deletes a bookmark", async ({ start }) => {
     await fill(start);
     await start.locator("#to-bookmarks").click();

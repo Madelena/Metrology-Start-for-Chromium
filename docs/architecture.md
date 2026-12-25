@@ -63,6 +63,6 @@ There is no background worker, so nothing runs while no Start page is open.
 | --- | --- |
 | `chrome.storage.local`, `layout` | The layout, in the same shape as Metrology Start's `layout.json` |
 | IndexedDB `metrology-start` | `images`: icons and backgrounds. `live`: what was last read |
-| `localStorage` | `look` for `src/boot.js`, and which bookmarks view was last used |
+| `localStorage` | `look` for `src/boot.js`, which bookmarks view was last used, and `hiddenFolders`, as a folder's id means nothing in another browser |
 
 Pictures are named in the layout as `image:` and a key, which keeps the layout small enough to sync one day.

@@ -195,7 +195,7 @@ body { timeline-scope: --tiles; }
   --hover: rgb(255 255 255 / .09);
 }
 :root[data-theme="light"] .popup { --menu-text: #1b1b1b; --quiet: rgb(0 0 0 / .66); --hover: rgb(0 0 0 / .06); }
-.menu { position: fixed; z-index: 40; min-width: 200px; max-width: 320px; padding: 4px; }
+.menu { position: fixed; z-index: 40; min-width: 200px; max-width: 320px; max-height: calc(100vh - 16px); padding: 4px; overflow-y: auto; }
 .menu button {
   display: flex;
   align-items: center;
@@ -237,7 +237,6 @@ body { timeline-scope: --tiles; }
   scrollbar-color: var(--line) transparent;
 }
 #bookmarks-list section { content-visibility: auto; contain-intrinsic-height: auto 200px; padding-bottom: 20px; }
-#bookmarks-list h2 { position: sticky; top: 0; z-index: 1; }
 .section-name {
   display: flex;
   align-items: baseline;
@@ -253,6 +252,7 @@ body { timeline-scope: --tiles; }
 }
 .section-name .path { font-size: 12px; font-weight: 400; color: var(--quiet); }
 .section-name:hover { background: var(--hover); }
+#hidden-folders { display: block; margin: 8px 10px 0; }
 .bookmark-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 12px; }
 .bookmark {
   display: flex;

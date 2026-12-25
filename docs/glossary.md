@@ -36,6 +36,7 @@ Terms shared with Metrology Start keep its meaning. Add a term here before using
 | Title | The words at the top of the page, "new tab" unless changed |
 | Wallpaper | A drawing that comes with the extension, takes the accent color and moves less than the tiles |
 | Website colors | The choice in Customize Metrology Start to fill website and RSS tiles with their site's own color |
+| Hidden folder | A bookmark folder left out of All bookmarks, and of its filter. The search box still finds what is in it |
 | Icon style | Color, or Glass: icons in white, with their brightness as their opacity, as in Metrology Start. Menus keep color |
 | Tile shade | How a picture is darkened, tinted or blurred under text |
 | Tile style | Metro or Fluent |
