@@ -6,9 +6,9 @@
 
 
 /* GROUPS */
-.group-column { display: flex; flex-direction: column; gap: var(--group-gap); flex: none; }
+.group-column { display: flex; flex-direction: column; gap: var(--space-group); flex: none; }
 .group { flex: none; }
-.group-header { display: flex; align-items: center; gap: 4px; height: var(--header); padding-bottom: calc(6 * var(--u)); }
+.group-header { display: flex; align-items: center; gap: 4px; height: var(--header); padding-bottom: var(--space-group-name); }
 .group-name, .group-header input {
   min-width: 40px;
   max-width: 100%;
@@ -33,8 +33,8 @@
 .group-header:hover .grip { opacity: .7; }
 .group-tiles {
   position: relative;
-  width: calc(var(--group-cols) * var(--pitch) - var(--gap));
-  height: calc(var(--group-rows) * var(--pitch) - var(--gap));
+  width: calc(var(--group-cols) * var(--pitch) - var(--space-tile));
+  height: calc(var(--group-rows) * var(--pitch) - var(--space-tile));
 }
 
 
@@ -43,8 +43,8 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: calc(var(--cols) * var(--pitch) - var(--gap));
-  height: calc(var(--rows) * var(--pitch) - var(--gap));
+  width: calc(var(--cols) * var(--pitch) - var(--space-tile));
+  height: calc(var(--rows) * var(--pitch) - var(--space-tile));
   translate: calc(var(--col) * var(--pitch)) calc(var(--row) * var(--pitch));
   transition: translate var(--push), scale var(--push);
   color: var(--tile-text);
@@ -85,7 +85,7 @@
 
 
 /* FACES */
-.face { position: absolute; inset: 0; backface-visibility: hidden; padding: calc(6 * var(--u)) calc(8 * var(--u)) calc(30 * var(--u)); font-size: var(--size-caption); line-height: 1.33; }
+.face { position: absolute; inset: 0; backface-visibility: hidden; padding: var(--space-face-top) var(--space-face-side) calc(26 * var(--u) + var(--space-name)); font-size: var(--size-caption); line-height: 1.33; }
 .faces { perspective: 300cqh; }
 .face.pictured { color: #fff; }
 .face h3 { font-size: var(--size-heading); font-weight: 600; line-height: 1.3; }
@@ -96,17 +96,17 @@
    column out of sight, rather than being cut through. */
 .face .text { position: relative; height: 100%; overflow: hidden; columns: 1; column-fill: auto; }
 .face .event { break-inside: avoid; }
-[data-size="small"] .face { padding: calc(4 * var(--u)); }
+[data-size="small"] .face { padding: var(--space-face-small); }
 [data-size="small"] .face h3 { font-size: var(--size-tiny); }
 
 .branding {
   position: absolute;
-  left: calc(8 * var(--u));
-  right: calc(8 * var(--u));
-  bottom: calc(4 * var(--u));
+  left: var(--space-face-side);
+  right: var(--space-face-side);
+  bottom: var(--space-name);
   display: flex;
   align-items: center;
-  gap: calc(8 * var(--u));
+  gap: var(--space-name-icon);
   height: calc(24 * var(--u));
 }
 .branding .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -133,8 +133,8 @@
 .static[data-icon="fit"] > .tile-icon { width: 100%; height: 100%; }
 .static[data-icon="fit"] > .tile-icon img { object-fit: cover; }
 /* A name over a picture needs something dark behind it. */
-.static[data-icon="fit"] .branding { inset: auto 0 0; height: calc(36 * var(--u)); padding: calc(8 * var(--u)) calc(8 * var(--u)) 0; background: linear-gradient(transparent, rgb(0 0 0 / .6)); color: #fff; }
-.static .note { position: absolute; top: calc(6 * var(--u)); left: calc(8 * var(--u)); right: calc(8 * var(--u)); opacity: .8; }
+.static[data-icon="fit"] .branding { inset: auto 0 0; height: calc(36 * var(--u)); padding: calc(8 * var(--u)) var(--space-face-side) 0; background: linear-gradient(transparent, rgb(0 0 0 / .6)); color: #fff; }
+.static .note { position: absolute; top: var(--space-face-top); left: var(--space-face-side); right: var(--space-face-side); opacity: .8; }
 
 
 /* PICTURES */
@@ -156,12 +156,12 @@
 .date { display: flex; flex-direction: column; justify-content: center; }
 .date .weekday, .date .month { display: block; }
 .date .month { opacity: .7; }
-[data-size="wide"] .date { flex-direction: row; align-items: center; justify-content: flex-start; gap: calc(16 * var(--u)); padding-bottom: calc(24 * var(--u)); padding-left: calc(16 * var(--u)); }
+[data-size="wide"] .date { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--space-parts); padding-bottom: calc(24 * var(--u)); padding-left: var(--space-parts); }
 [data-size="wide"] .date .big { font-size: var(--size-number-large); }
 [data-size="wide"] .date .weekday { font-size: var(--size-heading); }
 [data-size="small"] :is(.date, .clock, .weather) { align-items: center; justify-content: center; }
 [data-size="small"] .date .big { font-size: var(--size-title); }
-.event + .event { margin-top: calc(8 * var(--u)); }
+.event + .event { margin-top: var(--space-lines); }
 .event p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-size="large"] .event h3 { font-size: var(--size-heading); font-weight: 600; }
 .month-grid { display: grid; grid-template-columns: repeat(7, 1fr); margin: calc(2 * var(--u)) 0 calc(6 * var(--u)); text-align: center; font-variant-numeric: tabular-nums; }
@@ -194,7 +194,7 @@
 .weather .drop { stroke: var(--drop); }
 .weather .condition { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .weather .now { display: flex; align-items: center; justify-content: space-between; margin-top: calc(6 * var(--u)); }
-[data-size="large"] .weather .now { justify-content: flex-start; gap: calc(16 * var(--u)); margin: calc(4 * var(--u)) 0 calc(12 * var(--u)); }
+[data-size="large"] .weather .now { justify-content: flex-start; gap: var(--space-parts); margin: calc(4 * var(--u)) 0 calc(12 * var(--u)); }
 .weather .range { line-height: 1.25; text-align: end; }
 .weather .range span { display: block; }
 [data-size="small"] .weather { gap: 0; }
@@ -243,6 +243,6 @@
   text-align: center;
 }
 :root[data-scroll="vertical"] .new-group { min-height: var(--cell); }
-:root:not([data-scroll="vertical"]) .new-group { width: calc(204 * var(--u)); height: calc(204 * var(--u)); margin-top: var(--header); }
+:root:not([data-scroll="vertical"]) .new-group { width: calc(4 * var(--pitch) - var(--space-tile)); height: calc(4 * var(--pitch) - var(--space-tile)); margin-top: var(--header); }
 .new-group.over { border-color: var(--text); color: var(--text); }
 .insert-bar { position: fixed; z-index: 30; background: var(--text); pointer-events: none; }

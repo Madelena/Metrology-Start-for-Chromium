@@ -36,7 +36,14 @@ export const lessMotion = () => matchMedia("(prefers-reduced-motion: reduce)").m
 // DESIGN PIXEL MEASURER
 // Measures one design pixel in CSS pixels, which styles/tokens.css sets.
 export function unit() {
-  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--u")) || 1;
+  return length("--u") || 1;
+}
+
+
+// LENGTH READER
+// Reads a length that styles/tokens.css registers, in CSS pixels.
+export function length(name) {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
 }
 
 let toastTimer = 0;

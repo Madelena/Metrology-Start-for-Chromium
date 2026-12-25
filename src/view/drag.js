@@ -8,7 +8,7 @@ import { dropOrder } from "../model/arrange.js";
 import { findTile, moveGroup, moveTile } from "../model/edit.js";
 import { edit, getLayout, holdOtherTabs } from "../state.js";
 import { t } from "../text.js";
-import { el, unit } from "./dom.js";
+import { el, length } from "./dom.js";
 import { holdFaces } from "./flip.js";
 import { releaseTilt } from "./pointer.js";
 import { focusTile, groupSizes, groupView, renderSurface, rowsShown, tileView } from "./surface.js";
@@ -215,11 +215,11 @@ function tileTarget() {
   }
   const over = base.groups.find((group) => {
     const view = groupView(group.key);
-    return view && inside(view.el.getBoundingClientRect(), px, py, 12 * unit());
+    return view && inside(view.el.getBoundingClientRect(), px, py, length("--space-group") / 2);
   });
   if (!over) return null;
   const box = groupView(over.key).box.getBoundingClientRect();
-  const pitch = 52 * unit();
+  const pitch = length("--pitch");
   const row = (py + drag.dy - box.top) / pitch, col = (px + drag.dx - box.left) / pitch;
   if (base.scroll === "vertical") {
     return { group: over.key, spot: { row: Math.max(0, Math.round(row)), col: Math.max(0, Math.round(col)) } };
@@ -246,7 +246,7 @@ function groupTarget() {
     return { before: next(groups, "left", "right", drag.px)?.dataset.key ?? null, column };
   }
   const column = Math.max(0, columns.findIndex((node, i) =>
-    drag.px < node.getBoundingClientRect().right + 16 * unit() || i === columns.length - 1));
+    drag.px < node.getBoundingClientRect().right + length("--space-column") / 2 || i === columns.length - 1));
   const groups = [...columns[column].querySelectorAll(".group")];
   return { before: next(groups, "top", "bottom", drag.py)?.dataset.key ?? null, column };
 }
@@ -259,7 +259,7 @@ function drawBar({ before, column }) {
   const columns = [...surface.querySelectorAll(".group-column")];
   const last = vertical ? columns[column].lastElementChild : columns.at(-1).firstElementChild;
   const box = (before ? groupView(before).el : last ?? columns[column]).getBoundingClientRect();
-  const gap = (vertical ? 12 : 16) * unit();
+  const gap = length(vertical ? "--space-group" : "--space-column") / 2;
   const at = before ? (vertical ? box.top : box.left) - gap : (vertical ? box.bottom : box.right) + gap;
   Object.assign(drag.bar.style, vertical
     ? { left: `${box.left}px`, top: `${at - 1}px`, width: `${box.width}px`, height: "2px" }

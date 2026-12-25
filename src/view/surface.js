@@ -7,14 +7,10 @@ import { lineGroups, packColumns, rowCount, stackGroups } from "../model/arrange
 import { liveKeys } from "../live/sources.js";
 import { tileKind } from "../model/layout.js";
 import { t } from "../text.js";
-import { el, unit } from "./dom.js";
+import { el, length } from "./dom.js";
 import { icon } from "./icons.js";
 import { groupIcon, groupName } from "./tile-icon.js";
 import { TileView } from "./tile.js";
-
-// Design pixels, as in docs/design-spec.md; the CSS has the same in
-// tokens.css.
-const PITCH = 52, GAP = 4, COLUMN_GAP = 32, HEADER = 32;
 
 const tiles = new Map();
 const groups = new Map();
@@ -61,7 +57,7 @@ function startMinutes() {
 export function rowsShown() {
   const style = getComputedStyle(surface);
   const height = surface.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  return Math.max(4, Math.floor((height / unit() - HEADER + GAP) / PITCH));
+  return Math.max(4, Math.floor((height - length("--header") + length("--space-tile")) / length("--pitch")));
 }
 
 
@@ -71,8 +67,8 @@ export function rowsShown() {
 export function columnsShown(layout) {
   const style = getComputedStyle(surface);
   const width = surface.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-  const group = layout.cells * PITCH - GAP;
-  const fit = Math.floor((width / unit() + COLUMN_GAP) / (group + COLUMN_GAP));
+  const group = layout.cells * length("--pitch") - length("--space-tile"), gap = length("--space-column");
+  const fit = Math.floor((width + gap) / (group + gap));
   return Math.max(1, Math.min(layout.columns, fit));
 }
 
@@ -86,8 +82,9 @@ function shapeOf(layout) {
 
 // THE SURFACE RENDERER
 // Renders a layout, reusing the elements of tiles and groups it already has.
-// opts: - `hold`: a map of group keys to the least { cols, rows } they keep, so
-// a drag   does not make groups slide out from under the pointer
+// opts:
+// - `hold`: a map of group keys to the least { cols, rows } they keep, so a drag
+//   does not make groups slide out from under the pointer
 export function renderSurface(layout, { hold } = {}) {
   shownLayout = layout;
   shape = shapeOf(layout);

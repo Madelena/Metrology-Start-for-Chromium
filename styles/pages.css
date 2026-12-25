@@ -83,11 +83,7 @@ body { timeline-scope: --tiles; }
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: calc(28 * var(--u)) var(--side) calc(8 * var(--u));
-}
-#start-page, #bookmarks-page { --side: calc(48 * var(--u)); }
-@media (max-width: 760px) {
-  #start-page, #bookmarks-page { --side: 20px; }
+  padding: var(--space-top) var(--space-side) var(--space-title);
 }
 .page-title {
   margin-right: auto;
@@ -114,7 +110,7 @@ body { timeline-scope: --tiles; }
 .round .icon { width: 20px; height: 20px; }
 .round:hover { background: var(--hover); }
 .round:active { background: var(--pressed); }
-#bottom-bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 4px calc(var(--side) - 10px) 16px; }
+#bottom-bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 4px calc(var(--space-side) - 10px) 16px; }
 #credit { overflow: hidden; padding: 4px 10px; color: var(--quiet); font-size: 12px; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 #credit[href]:hover { color: var(--text); text-decoration: underline; }
 
@@ -123,9 +119,9 @@ body { timeline-scope: --tiles; }
 #surface {
   display: flex;
   align-items: flex-start;
-  gap: var(--column-gap);
+  gap: var(--space-column);
   min-height: 0;
-  padding: calc(8 * var(--u)) var(--side);
+  padding: var(--space-surface) var(--space-side);
   overscroll-behavior: none;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
@@ -211,11 +207,11 @@ body { timeline-scope: --tiles; }
 
 /* ALL BOOKMARKS */
 #bookmarks-page { display: grid; grid-template-rows: auto 1fr; }
-#bookmarks-page header { display: flex; align-items: center; gap: 12px; padding: calc(28 * var(--u)) var(--side) 12px; }
+#bookmarks-page header { display: flex; align-items: center; gap: 12px; padding: var(--space-top) var(--space-side) 12px; }
 #bookmarks-list {
   overflow-y: auto;
   overscroll-behavior: none;
-  padding: 0 var(--side) 48px;
+  padding: 0 var(--space-side) 48px;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
@@ -269,7 +265,7 @@ body { timeline-scope: --tiles; }
   place-content: center;
   grid-template-columns: repeat(auto-fit, 56px);
   gap: 6px;
-  padding: 0 max(var(--side), 50% - 220px);
+  padding: 0 max(var(--space-side), 50% - 220px);
   animation: jump-in 200ms cubic-bezier(.1, .9, .2, 1);
 }
 #jump-grid button { height: 56px; border: 0; border-radius: var(--radius); background: none; font-size: 20px; cursor: default; }

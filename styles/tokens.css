@@ -6,8 +6,7 @@
 
 
 /* GRID
-   Lengths in design pixels; src/view/surface.js has the same PITCH, GAP,
-   COLUMN_GAP and HEADER. */
+   Lengths in design pixels, with the gaps from spacing.css. */
 :root {
   /* One design pixel, larger than a CSS pixel as in Metrology Start's full
      screen. */
@@ -17,12 +16,16 @@
 /* Set again on a dialog's preview, which has a --u of its own. */
 :root, .preview-tile {
   --cell: calc(48 * var(--u));
-  --gap: calc(4 * var(--u));
-  --pitch: calc(52 * var(--u));
-  --column-gap: calc(32 * var(--u));
-  --group-gap: calc(24 * var(--u));
-  --header: calc(32 * var(--u));
+  --pitch: calc(var(--cell) + var(--space-tile));
+  --header: calc(26 * var(--u) + var(--space-group-name));
 }
+
+/* Registered so that `length` in src/view/dom.js reads them in pixels. */
+@property --pitch { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --header { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --space-tile { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --space-column { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --space-group { syntax: "<length>"; inherits: true; initial-value: 0px; }
 
 :root {
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
