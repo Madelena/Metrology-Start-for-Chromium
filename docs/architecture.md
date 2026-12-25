@@ -7,7 +7,7 @@ Each layer only imports from those above it.
 | Folder | Holds | Touches |
 | --- | --- | --- |
 | `src/model` | The layout, tile placement, edits, colors, backups | Nothing, except `store.js`, which saves |
-| `src/live` | Reading feeds, calendars, weather and the browser's lists | Network and `chrome.*` |
+| `src/live` | Reading feeds, calendars, weather, and the browser's lists | Network and `chrome.*` |
 | `src/state.js` | The layout on screen, with its automatic groups filled | `store.js` |
 | `src/view` | Everything drawn, and all input | The page |
 | `src/start.js` | Joins them | |
@@ -17,7 +17,7 @@ Each layer only imports from those above it.
 ## How a change travels
 
 1. Something in `src/view` calls `edit()` in `src/state.js` with a function from `src/model/edit.js`.
-2. `edit()` changes a copy of the layout, settles it, saves it and calls the listeners in `src/start.js`.
+2. `edit()` changes a copy of the layout, settles it, saves it, and calls the listeners in `src/start.js`.
 3. They draw the look and the tiles, and tell the scheduler which live keys are in use.
 4. Other tabs hear of it from `chrome.storage.onChanged` and do the same.
 
@@ -25,7 +25,7 @@ An open dialog edits with `save: false`, so the page shows the change but nothin
 
 ## Tiles
 
-A tile's `id` says what it is: a kind, a colon and a target, such as `rss:https://example.com/feed` or `weather:51.51,-0.13`. The other fields say how it looks.
+A tile's `id` says what it is: a kind, a colon, and a target, such as `rss:https://example.com/feed` or `weather:51.51,-0.13`. The other fields say how it looks.
 
 `TileView` keeps one element for each tile while it exists, and only rebuilds its faces when something other than its place has changed. `Flipper` turns the faces. A tile's button or link sits over its faces.
 
@@ -33,9 +33,9 @@ A tile's `id` says what it is: a kind, a colon and a target, such as `rss:https:
 
 A group whose `source` is a live key, such as `topsites:` or `bookmarks:12`, fills itself. Every time the layout is set, `complete()` in `src/state.js` calls `fillGroup()` in `src/model/edit.js`, which adds ordinary website tiles marked `auto` after the pinned ones.
 
-- **Saved:** the source, `count`, `size` and `hidden` (the sites removed from it). Tiles marked `auto` never are.
-- **Pinning:** moving, resizing or customizing an automatic tile clears `auto`, so it is saved from then on.
-- **Nothing to show:** a `notice:` tile says why, such as a missing permission. It is never saved, moved or found by search.
+- **Saved:** the source, `count`, `size`, and `hidden` (the sites removed from it). Tiles marked `auto` never are.
+- **Pinning:** moving, resizing, or customizing an automatic tile clears `auto`, so it is saved from then on.
+- **Nothing to show:** a `notice:` tile says why, such as a missing permission. It is never saved, moved, or found by search.
 - **Older layouts:** `readLayout` turns the `bookmarks:`, `topsites:` and `recent:` tiles of version 0.1 into groups.
 
 ## Wallpapers

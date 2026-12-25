@@ -9,7 +9,7 @@ Everything below ran over plain HTTP against `newtabplus.com`, `newmetrotab.com`
 | Where | Sent | Received |
 | --- | --- | --- |
 | `js/inicio.js:508` `click.php` | every clicked tile's URL, a permanent install ID, the locale | ignored |
-| `js/inicio.js:139` `ip.json.php` | locale, install ID, version | rewrites of any tile's link, icon, label and HTML |
+| `js/inicio.js:139` `ip.json.php` | locale, install ID, version | rewrites of any tile's link, icon, label, and HTML |
 | `js/inicio.js:382` `recommed.php` | language, last visit | promoted tiles and a pop-up to add them |
 | `js/inicio.js:99` `getAddress.php` | the IP address | a city for the weather tile |
 | `js/llamadas.js:5` `getRemind.php` | last reminder | a red dot on the tile store |
@@ -27,19 +27,19 @@ It also carried an AdSense search ID (`appgoogle/index.html:213`), two referral 
 
 ## Dead services
 
-Wunderground, Google Feed API, Google Calendar's old feed, Google+, Digg Reader, AOL Reader, DeviantArt DiFi, 500px, Yahoo Mail and Grooveshark no longer answer, so most live tiles showed nothing.
+Wunderground, Google Feed API, Google Calendar's old feed, Google+, Digg Reader, AOL Reader, DeviantArt DiFi, 500px, Yahoo Mail, and Grooveshark no longer answer, so most live tiles showed nothing.
 
 ## Licensing
 
-Neither the original nor the revival has a licence, and its first author says it was sold in 2013. It also bundled Microsoft's Segoe UI font files, uncredited backgrounds and traced brand logos. None of these are in this repository.
+Neither the original nor the revival has a licence, and its first author says it was sold in 2013. It also bundled Microsoft's Segoe UI font files, uncredited backgrounds, and traced brand logos. None of these are in this repository.
 
 ## Ideas kept, written from scratch
 
 - Tiles filling groups to the window's height, then wrapping into the next column.
-- Finding a site's name, icon, color and feed from its page.
+- Finding a site's name, icon, color, and feed from its page.
 - Tiles flying in as the page opens, and turning into the page they launch.
-- The world clock, bookmarks and recently closed tabs.
+- The world clock, bookmarks, and recently closed tabs.
 
 ## Left out
 
-The camera, character map, TED and Flickr mini-apps, the tile store, sharing buttons, custom CSS and the avatar menu.
+The camera, character map, TED, and Flickr mini-apps, the tile store, sharing buttons, custom CSS, and the avatar menu.

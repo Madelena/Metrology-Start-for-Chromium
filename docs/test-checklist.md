@@ -8,7 +8,7 @@ The tests run with permissions already given, as they can't press the browser's 
 
 - [ ] Add a website tile. The browser asks to read that site, and Deny still adds the tile
 - [ ] Add an RSS feed tile. Deny shows "Select to allow access", and selecting it asks again
-- [ ] Select the notice in each of Most visited, Bookmarks and Recently closed. Each asks once and then fills
+- [ ] Select the notice in each of Most visited, Bookmarks, and Recently closed. Each asks once and then fills
 - [ ] Choose Bing daily wallpaper. The browser asks for bing.com, and Deny keeps an Allow access button in the dialog
 - [ ] In Customize group, for Most visited and for a group of pinned websites, select Allow access beside Sharper icons. The icons turn sharp
 - [ ] Open All bookmarks before allowing it, and allow it from there
@@ -25,8 +25,8 @@ The tests run with permissions already given, as they can't press the browser's 
 ## Look
 
 - [ ] Metro and Fluent, light and dark, against Metrology Start
-- [ ] 100%, 150% and 200% scaling, and a window 500px wide
-- [ ] A photo as the background, with Acrylic, Tile blur and Tile backplate
+- [ ] 100%, 150%, and 200% scaling, and a window 500px wide
+- [ ] A photo as the background, with Acrylic, Tile blur, and Tile backplate
 - [ ] Each wallpaper in light and dark, scrolling both ways: the layers glide and never show an edge
 - [ ] The Weather tile in each size, against Microsoft's
 - [ ] No flash of the wrong theme when a tab opens
@@ -41,6 +41,6 @@ The tests run with permissions already given, as they can't press the browser's 
 
 ## Assistive technology
 
-- [ ] Narrator reads tiles with their content, groups, menus and dialog rows
+- [ ] Narrator reads tiles with their content, groups, menus, and dialog rows
 - [ ] High contrast (Contrast themes) keeps tiles and focus visible
 - [ ] With Animation effects off, nothing slides or flips, and wallpapers stay still

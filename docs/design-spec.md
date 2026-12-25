@@ -41,7 +41,7 @@ Acrylic (`BackdropEffectFactory`) is blur 30 and saturation 1.25 under a tint: #
 
 ## Type
 
-Segoe UI Variable, then Segoe UI, then the system font. The fonts, sizes and weights are in `styles/type.css`: tile text and headings from `StyleText`, and the rest from Windows' [tile text styles](https://learn.microsoft.com/en-us/windows/uwp/launch-resume/create-adaptive-tiles), whose largest number is 46.
+Segoe UI Variable, then Segoe UI, then the system font. The fonts, sizes, and weights are in `styles/type.css`: tile text and headings from `StyleText`, and the rest from Windows' [tile text styles](https://learn.microsoft.com/en-us/windows/uwp/launch-resume/create-adaptive-tiles), whose largest number is 46.
 
 | | Size and weight |
 | --- | --- |
@@ -71,7 +71,7 @@ After the tile of Microsoft's Weather app, as shown in Microsoft's [tile documen
 
 ## Wallpaper
 
-Layers move 1/3, 2/3 and all of the way, which is 35% of how far the tiles scroll, up to 16% of the window.
+Layers move 1/3, 2/3, and all of the way, which is 35% of how far the tiles scroll, up to 16% of the window.
 
 ## Motion
 
@@ -96,10 +96,10 @@ With reduced motion, all of these are instant.
 
 ## Tile shade
 
-`ResolveShade`. Auto darkens a picture 45%. Custom stacks, from the picture up: Blur, Accent color, Darken, Gradient. Their starting strengths are 50, 45, 45 and 50.
+`ResolveShade`. Auto darkens a picture 45%. Custom stacks, from the picture up: Blur, Accent color, Darken, Gradient. Their starting strengths are 50, 45, 45, and 50.
 
 ## What a browser changes
 
-- **Mica and Desktop wallpaper** are not available to a web page, so Background is Flat color, Picture or Acrylic, which blurs the picture.
+- **Mica and Desktop wallpaper** are not available to a web page, so Background is Flat color, Picture, or Acrylic, which blurs the picture.
 - **Accent color** can't be read from Windows, so it is a setting.
 - **Focus ring** is new: 2px in the text color with a 1px gap in the background color.
