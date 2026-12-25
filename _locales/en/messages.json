@@ -243,6 +243,8 @@
   "wallpaper_garden": { "message": "Garden" },
   "wallpaper_facets": { "message": "Facets" },
   "wallpaper_orbits": { "message": "Orbits" },
+  "wallpaper_bloom": { "message": "Bloom" },
+  "wallpaper_aurora": { "message": "Aurora" },
   "bingDaily": { "message": "Bing daily wallpaper" },
   "fromFile": { "message": "Your own picture" },
   "noPicture": { "message": "None chosen" },

@@ -7,14 +7,14 @@
 import { DRAWINGS, HEIGHT, randomizer, WIDTH } from "./drawings.js";
 
 const SVG = "http://www.w3.org/2000/svg";
-// A texture's size in specks, and a speck's in the drawing.
-const NOISE = 256, SPECK = 1.5;
+// A texture's size in specks.
+const NOISE = 256;
 
-// How much of a shape each texture lets through, for a random number from 0 to
-// 1.
+// The size of each texture's specks in the drawing, and how much of a shape
+// they let through, for a random number from 0 to 1.
 const TEXTURES = {
-  grain: (n) => (n < 0.52 ? 0 : 1),
-  worn: (n) => (n < 0.05 ? 0.25 : 1),
+  grain: { speck: 0.6, solid: (n) => (n < 0.52 ? 0 : 1) },
+  worn: { speck: 1.5, solid: (n) => (n < 0.05 ? 0.25 : 1) },
 };
 
 const textures = new Map();
@@ -66,7 +66,8 @@ function shapePath({ tone, d, width, opacity = 1, dash, fade, slip }, defs, id) 
     const name = `${id}fade${defs.childElementCount}`;
     const { stops, ...place } = fade;
     defs.append(node("r" in place ? "radialGradient" : "linearGradient", { id: name, gradientUnits: "userSpaceOnUse", ...place },
-      ...stops.map(([offset, solid]) => node("stop", { offset, "stop-opacity": solid, class: `tone${tone}` }))));
+      ...stops.map(([offset, solid, light]) => node("stop", { offset, "stop-opacity": solid,
+        ...(light === undefined ? { class: `tone${tone}` } : { class: "lit", style: `--light: ${light.toFixed(3)}` }) }))));
     path.style[width ? "stroke" : "fill"] = `url(#${name})`;
   }
   return path;
@@ -76,10 +77,10 @@ function shapePath({ tone, d, width, opacity = 1, dash, fade, slip }, defs, id) 
 // TEXTURE MASK MAKER
 // Makes a mask of random specks over a whole layer.
 function textureMask(name, id) {
-  if (!textures.has(name)) textures.set(name, noisePicture(TEXTURES[name]));
+  if (!textures.has(name)) textures.set(name, noisePicture(TEXTURES[name].solid));
   const everywhere = { width: "100%", height: "100%" };
   return [
-    node("pattern", { id: `${id}noise-${name}`, width: NOISE, height: NOISE, patternUnits: "userSpaceOnUse", patternTransform: `scale(${SPECK})` },
+    node("pattern", { id: `${id}noise-${name}`, width: NOISE, height: NOISE, patternUnits: "userSpaceOnUse", patternTransform: `scale(${TEXTURES[name].speck})` },
       node("image", { href: textures.get(name), width: NOISE, height: NOISE })),
     node("mask", { id: id + name, maskUnits: "userSpaceOnUse", style: "mask-type: alpha", x: 0, y: 0, ...everywhere },
       node("rect", { fill: `url(#${id}noise-${name})`, ...everywhere })),

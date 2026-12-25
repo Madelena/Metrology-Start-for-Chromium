@@ -1,18 +1,19 @@
 // =============================================================================
 // DRAWINGS
 // =============================================================================
-// The five wallpapers as plain shapes, which src/view/wallpapers.js draws.
+// The seven wallpapers as plain shapes, which src/view/wallpapers.js draws.
 //
 // A drawing is a list of layers from the back, each a list of shapes:
 // - `tone`: from 1, near the background, to 5
 // - `d`: the path
 // - `width`: the line's, or none for a filled shape
 // - `opacity`, `dash`: as in SVG
-// - `fade`: a gradient's place and its `stops`, as [offset, opacity]
+// - `fade`: a gradient's place and its `stops`, as [offset, opacity], or as
+//   [offset, opacity, light] for a color from tone 5 at 0 to tone 1 at 1
 // - `texture`: "grain" or "worn", for specks
 
 export const WIDTH = 1920, HEIGHT = 1080;
-export const DRAWINGS = { ribbons, ridges, garden, facets, orbits };
+export const DRAWINGS = { ribbons, ridges, garden, facets, orbits, bloom, aurora };
 
 const TURN = Math.PI * 2;
 
@@ -79,6 +80,20 @@ function etch([ax, ay], [bx, by], width, bend = 0) {
 
 
 
+// TRACER
+// Traces a line through points in one stroke, which swells and thins as a pen's
+// does.
+function trace(points, width) {
+  const sides = [1, -1].map((way) => points.map(([x, y], i) => {
+    const [ax, ay] = points[Math.max(0, i - 1)], [bx, by] = points[Math.min(points.length - 1, i + 1)];
+    const long = Math.hypot(bx - ax, by - ay) || 1, half = way * width / 2 * mix(0.35, 1, Math.sin(Math.PI * i / (points.length - 1)));
+    return [x - (by - ay) / long * half, y + (bx - ax) / long * half];
+  }));
+  return polygon([...sides[0], ...sides[1].reverse()]);
+}
+
+
+
 // =============================================================================
 // RIBBONS
 // =============================================================================
@@ -136,9 +151,9 @@ function ridges(random) {
     const turns = [];
     for (let x = -80, up = random(0, 1) < 0.5; x < WIDTH + width; up = !up) {
       turns.push([x, up ? y - random(0.55, 1) * height : y + random(-0.1, 0.25) * height]);
-      x += random(0.45, 1) * width;
+      x += random(0.4, 1) * width;
     }
-    const line = crumple(turns, height * 0.2), step = (line.length - 1) / (turns.length - 1);
+    const line = crumple(turns, height * 0.42), step = (line.length - 1) / (turns.length - 1);
     const shades = turns.map((top, i) => {
       if (!turns[i + 1] || turns[i + 1][1] < top[1]) return "";
       const foot = turns[i + 1];
@@ -146,7 +161,7 @@ function ridges(random) {
         [foot[0] - width * 0.2, foot[1] + height * 0.4],
         [top[0] + random(0, 0.2) * width, mix(top[1], foot[1], 0.5)],
         top,
-      ], height * 0.12);
+      ], height * 0.2);
       return polygon([...line.slice(i * step, (i + 1) * step + 1), ...spur.filter((_, k) => k % 6 === 0)]);
     }).join("");
     const body = polygon([...line, [WIDTH + width * 2, HEIGHT + 40], [-80, HEIGHT + 40]]);
@@ -182,9 +197,9 @@ function ridges(random) {
       { tone: 2, d: circle(1380, 430, 760), texture: "grain", fade: { ...sun, r: 760, stops: [[0, 0.75], [0.4, 0.3], [1, 0]] } },
       { tone: 2, d: circle(1380, 430, 190) },
       { tone: 4, d: circle(1380, 430, 190), texture: "grain", fade: { x1: 1250, x2: 1450, y1: 250, y2: 560, stops: [[0, 0.65], [1, 0]] } },
-      ...range(2, 640, 270, 330),
+      ...range(2, 650, 190, 640),
     ],
-    [...range(3, 800, 210, 270), forest(4, 190, 975, 40, 110),
+    [...range(3, 800, 150, 560), forest(4, 190, 975, 40, 110),
       { tone: 4, d: polygon([...crumple([[-80, 948], [420, 930], [900, 962], [1400, 936], [WIDTH + 80, 955]], 16), [WIDTH + 80, HEIGHT + 40], [-80, HEIGHT + 40]]) },
       { tone: 3, d: `M0 860H${WIDTH}V${HEIGHT + 40}H0Z`, texture: "grain", fade: { x1: 0, x2: 0, y1: 880, y2: 1000, stops: [[0, 0], [1, 1]] } }],
     [forest(4, 90, 1085, 70, 250), forest(5, 52, 1100, 80, 420)],
@@ -203,9 +218,9 @@ function ridges(random) {
 // with the etched lines over them.
 function garden(random) {
   // One plant: its plate, shifted, and its lines, both in worn ink.
-  const print = (tone, plate, lines, slip = 5) => [
+  const print = (tone, plate, lines, slip = 5, ink = 2) => [
     { tone, d: plate.join(""), texture: "worn", slip },
-    { tone: Math.min(5, tone + 2), d: lines.join(""), texture: "worn" },
+    { tone: Math.min(5, tone + ink), d: lines.join(""), texture: "worn" },
   ];
   // A leaf along a bent rib, ruled closely on its shaded half.
   const leaf = (from, angle, long, fat, bend) => {
@@ -238,8 +253,81 @@ function garden(random) {
     const outline = (way) => etch(sides(way)[0], sides(way).at(-1), 0.7, lean * -0.25);
     return { point, plate: polygon([...sides(1), ...sides(-1).reverse()]), lines: [...hatch, outline(1), outline(-1)].join("") };
   };
+  // A petal or leaf as leaf() makes, ruled along its length instead.
+  const blade = (from, angle, long, fat, bend) => {
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const half = (t) => long * fat * Math.sin(Math.PI * t ** 0.8) ** 0.8;
+    // Finds a point along it, from one edge at -1 to the other at 1.
+    const spot = (t, u) => {
+      const aside = bend * long * 4 * t * (1 - t) + u * half(t);
+      return [from[0] + cos * long * t - sin * aside, from[1] + sin * long * t + cos * aside];
+    };
+    const outline = [...times(15, (i) => spot(i / 14, 1)), ...times(14, (i) => spot(1 - (i + 1) / 14, -1))];
+    const rules = Math.max(5, Math.round(long * fat / 5));
+    const ruled = times(rules, (i) => {
+      const u = mix(-0.8, 0.8, i / (rules - 1)), first = random(0.03, 0.12), last = random(0.55, 0.95), middle = (first + last) / 2;
+      const bow = (t) => bend * long * 4 * t * (1 - t) + u * half(t);
+      return etch(spot(first, u), spot(last, u), long / 260 + 0.4, 2 * (bow(middle) - (bow(first) + bow(last)) / 2));
+    });
+    return [polygon(outline), ruled.join("") + trace(outline, long / 200 + 0.6)];
+  };
+  // A broad petal around a middle, as roses and poppies have; `ruffle` waves
+  // its rim.
+  const fan = ([cx, cy], angle, inner, reach, wide, squash, ruffle) => {
+    const shift = random(0, TURN);
+    const rim = (u) => reach * (1 - 0.24 * u ** 4 + 0.05 * Math.exp(-9 * u * u) + ruffle * Math.sin(u * 9 + shift));
+    const spot = (u, far) => [cx + Math.cos(angle + u * wide) * far, cy + Math.sin(angle + u * wide) * far * squash];
+    const edge = times(19, (i) => spot(i / 9 - 1, rim(i / 9 - 1))), rules = Math.max(7, Math.round(reach * wide / 6));
+    const lines = times(rules, (i) => {
+      const u = mix(-0.9, 0.9, i / (rules - 1));
+      return etch(spot(u, inner), spot(u, mix(inner, rim(u), random(0.35, 0.8))), reach / 130 + 0.35);
+    });
+    // The lip that rolls back runs just inside the rim.
+    const lip = times(13, (i) => i / 7.5 - 0.8).map((u) => spot(u, rim(u) * mix(0.86, 0.98, u * u)));
+    return [polygon([[cx, cy], ...edge]), lines.join("") + trace(lip, reach / 110 + 0.4) + trace(edge, reach / 45 + 0.8)];
+  };
+  const rose = (at, size) => {
+    const petals = [[5, 1, 0.74, 0.6], [5, 0.8, 0.74, 0.44], [4, 0.6, 0.86, 0.3], [3, 0.42, 1.1, 0.2]].flatMap(([n, reach, wide, inner], ring) =>
+      times(n, (i) => fan(at, (i + ring * 0.37) * TURN / n + random(-0.12, 0.12), size * inner, size * reach * random(0.94, 1.04), wide, 0.9, 0.012)));
+    const coil = times(26, (i) => [at[0] + Math.cos(i * 0.62) * size * 0.25 * (1 - i / 27), at[1] + Math.sin(i * 0.62) * size * 0.23 * (1 - i / 27)]);
+    return [...petals, [circle(...at, size * 0.25), trace(coil, size / 40 + 0.6)]];
+  };
+  const poppy = (at, size) => {
+    const petals = [-1.6, 1.5, -0.1, 3.1].map((angle) => fan(at, angle + random(-0.15, 0.15), size * 0.2, size * random(0.94, 1.08), 0.98, 0.72, 0.035));
+    const ring = (n, far, dot) => times(n, (i) => [at[0] + Math.cos(i * TURN / n) * size * far, at[1] + Math.sin(i * TURN / n) * size * far * 0.72, dot]);
+    const stamens = ring(34, 0.3, size * 0.022).map(([x, y, dot]) => etch(at, [x, y], size / 160 + 0.3) + circle(x, y, dot)).join("");
+    return [...petals, [circle(...at, size * 0.13), stamens + ring(9, 0.12, 0).map((end) => etch(at, end, size / 90)).join("")]];
+  };
+  const tulip = ([x, y], size) => {
+    const petal = (lean, long, fat, bend) => blade([x, y + size * 0.12], lean - Math.PI / 2, size * long, fat, bend);
+    return [petal(-0.05, 1.5, 0.3, 0), petal(-0.3, 1.5, 0.25, -0.1), petal(0.3, 1.52, 0.25, 0.1), petal(0.02, 1.36, 0.3, 0)];
+  };
+  // A globe of small stars, each on its own stalk.
+  const allium = ([x, y], size) => {
+    const stars = times(84, (i) => {
+      const z = 1 - i / 48, far = Math.sqrt(1 - z * z);
+      return [x + Math.cos(i * 2.39996) * far * size, y + Math.sin(i * 2.39996) * far * size];
+    });
+    const star = ([cx, cy], reach) => polygon(times(10, (i) => {
+      const angle = i * TURN / 10, far = reach * (i % 2 ? 0.4 : 1);
+      return [cx + Math.cos(angle) * far, cy + Math.sin(angle) * far];
+    }));
+    return [[stars.map((at) => star(at, size * 0.13)).join(""), stars.map((at) => etch([x, y], at, 0.7) + star(at, size * 0.06)).join("")]];
+  };
+  // Bells down both sides of a stem, which shrink to buds at its top.
+  const foxglove = (point, size) => times(17, (i) => {
+    const t = i / 16, way = i % 2 ? 1 : -1, [x, y] = point(mix(0.42, 1.0, t)), long = size * mix(0.85, 0.2, t);
+    const angle = Math.PI / 2 - way * mix(0.75, 1.5, t), cos = Math.cos(angle), sin = Math.sin(angle);
+    const spot = (far, aside) => [x + cos * far * long - sin * aside * long, y + sin * far * long + cos * aside * long];
+    const shape = [[0, 0.09], [0.25, 0.17], [0.6, 0.21], [0.86, 0.25], [1, 0.36]];
+    const lip = times(7, (k) => spot(1 + 0.12 * Math.sin(k / 6 * Math.PI) + 0.03 * (k % 2), mix(0.36, -0.36, k / 6)));
+    const outline = [...shape.map(([far, aside]) => spot(far, aside)), ...lip, ...shape.toReversed().map(([far, aside]) => spot(far, -aside))];
+    const ruled = times(6, (k) => etch(spot(0.06, mix(-0.07, 0.07, k / 5)), spot(random(0.6, 0.86), mix(-0.2, 0.2, k / 5)), long / 120 + 0.4));
+    const freckles = times(4, (k) => circle(...spot(0.95 + (k % 2) * 0.07, mix(-0.18, 0.18, k / 3)), long * 0.02 + 0.3));
+    return [polygon(outline), [...ruled, ...freckles, trace(outline, long / 90 + 0.5)].join("")];
+  });
   // A flower seen from a little below, as petals around a dotted heart.
-  const bloom = ([cx, cy], size, petals, tilt, squash) => {
+  const daisy = ([cx, cy], size, petals, tilt, squash) => {
     const place = (angle, far) => {
       const x = Math.cos(angle) * far, y = Math.sin(angle) * far * squash;
       return [cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + x * Math.sin(tilt) + y * Math.cos(tilt)];
@@ -256,8 +344,7 @@ function garden(random) {
         const u = mix(-0.88, 0.88, k / (rules - 1)), ruled = etch(spot(u, 0.02), spot(u, random(0.45, 0.92)), size / 105 + 0.2, u * size * -0.03);
         return ruled + (k % 2 ? "" : etch(spot(u, 0.97), spot(u, random(0.68, 0.8)), size / 150));
       });
-      const contour = outline.slice(1).map((point, k) => etch(outline[k], point, size / 160 + 0.3));
-      return [polygon(outline), [...lines, ...contour].join("")];
+      return [polygon(outline), lines.join("") + trace(outline, size / 100 + 0.5)];
     });
     // Seeds sit a golden angle apart, as a sunflower's do.
     const seeds = times(Math.round(size * 0.9), (i) => {
@@ -267,14 +354,31 @@ function garden(random) {
     const disc = polygon(times(20, (i) => place(i * TURN / 20, heart)));
     return { plate: drawn.map(([d]) => d).join("") + disc, lines: [...drawn.map(([, d]) => d), ...seeds].join("") };
   };
-  const flower = (tone, x, height, size, petals) => {
-    const rod = stem(x, HEIGHT - height, random(-110, 110), size / 26 + 1);
-    const head = bloom(rod.point(1), size, petals, random(-0.5, 0.5), random(0.55, 0.92));
-    const leaves = times(4, (i) => leaf(
-      rod.point(0.16 + i * 0.16), (i % 2 ? -0.6 : -2.55) + random(-0.25, 0.25), size * random(1.1, 1.6), random(0.13, 0.19), random(-0.08, 0.08)));
+  // Foliage for each kind of flower, from points on its stem.
+  const foliage = {
+    daisy: (point, size) => times(4, (i) => leaf(
+      point(0.16 + i * 0.16), (i % 2 ? -0.6 : -2.55) + random(-0.25, 0.25), size * random(1.1, 1.6), random(0.13, 0.19), random(-0.08, 0.08))),
+    rose: (point, size) => times(4, (i) => {
+      const from = point(0.2 + i * 0.18), angle = (i % 2 ? -0.5 : -2.64) + random(-0.2, 0.2), long = size * random(0.8, 1);
+      const along = (far) => [from[0] + Math.cos(angle) * long * far, from[1] + Math.sin(angle) * long * far];
+      return [["", etch(from, along(0.9), 1.4)], ...[[0.5, -0.9], [0.5, 0.9], [0.85, 0]].map(([far, turn]) => leaf(along(far), angle + turn, long * 0.72, 0.29, 0))];
+    }).flat(),
+    poppy: (point, size) => times(5, (i) => leaf(point(0.08 + i * 0.1), (i % 2 ? -0.8 : -2.35) + random(-0.3, 0.3), size * random(1, 1.5), 0.1, random(-0.15, 0.15))),
+    tulip: (point, size) => [-1, 1, -1].map((way, i) => blade(point(0.02 + i * 0.06), -Math.PI / 2 + way * random(0.22, 0.5), size * random(2.3, 3.2), 0.085, way * -0.09)),
+    allium: (point, size) => [-1, 1, 1].map((way) => blade(point(0.01), -Math.PI / 2 + way * random(0.3, 0.7), size * random(2, 2.8), 0.06, way * -0.14)),
+    foxglove: (point, size) => times(6, (i) => leaf(point(0.03 + i * 0.05), (i % 2 ? -0.45 : -2.7) + random(-0.3, 0.3), size * random(1.2, 1.8), 0.2, random(-0.08, 0.08))),
+  };
+  const flower = (tone, kind, x, height, size) => {
+    const { point, plate, lines } = stem(x, HEIGHT - height, random(-80, 80), size / 26 + 1), top = point(1);
+    const leaves = foliage[kind](point, size);
+    const heads = {
+      daisy: () => [daisy(top, size, 8 + Math.round(random(0, 4)), random(-0.5, 0.5), random(0.55, 0.92))].map((head) => [head.plate, head.lines]),
+      rose: () => rose(top, size * 0.82), poppy: () => poppy(top, size), tulip: () => tulip(top, size), allium: () => allium(top, size * 0.8),
+      foxglove: () => foxglove(point, size * 0.9),
+    };
     return [
-      ...print(tone, [rod.plate, ...leaves.map(([d]) => d)], [rod.lines, ...leaves.map(([, d]) => d)]),
-      ...print(tone, [head.plate], [head.lines]),
+      ...print(tone, [plate, ...leaves.map(([d]) => d)], [lines, ...leaves.map(([, d]) => d)]),
+      ...heads[kind]().flatMap(([d, etched]) => print(tone, [d], [etched], 5, 3)),
     ];
   };
   // A fern, whose fronds shrink toward its curling tip.
@@ -305,10 +409,13 @@ function garden(random) {
     tone, d: `M${(i % 2) * gap / 2} ${top + i * gap}H${WIDTH}`, width: gap * mix(0.1, 1.15, i * gap / (HEIGHT - top)), dash: `0 ${gap}`, texture: "worn",
   }));
   return [
-    [...halftone(1, 1330, 470, 350, 15), ...times(5, (i) => fern(1, 90 + i * 430 + random(-60, 60), random(560, 820), random(-260, 260))).flat()],
-    [...ground(1, 800, 15), ...times(6, (i) => flower(2, 170 + i * 330 + random(-60, 60), random(430, 760), random(105, 150), 8 + (i % 3) * 2)).flat()],
-    [...times(6, (i) => fern(3, 30 + i * 370 + random(-60, 60), random(180, 300), random(-160, 160))).flat(),
-      ...times(8, (i) => flower(3, 70 + i * 262 + random(-50, 50), random(130, 330), random(50, 78), 7 + (i % 2) * 2)).flat()],
+    [...halftone(1, 1330, 470, 350, 15), ...times(4, (i) => fern(1, 60 + i * 540 + random(-60, 60), random(560, 800), random(-260, 260))).flat(),
+      ...flower(1, "foxglove", 480, 900, 130), ...flower(1, "allium", 1010, 830, 120), ...flower(1, "foxglove", 1660, 860, 130)],
+    [...ground(1, 800, 15), ...["poppy", "rose", "allium", "tulip", "foxglove", "daisy", "rose", "poppy", "tulip"].flatMap((kind, i) =>
+      flower(2, kind, 110 + i * 232 + random(-30, 30), random(400, 700), random(100, 135)))],
+    [...times(4, (i) => fern(3, 190 + i * 560 + random(-60, 60), random(180, 290), random(-160, 160))).flat(),
+      ...["tulip", "daisy", "rose", "poppy", "daisy", "tulip", "rose", "daisy", "poppy"].flatMap((kind, i) =>
+        flower(3, kind, 40 + i * 240 + random(-40, 40), random(130, 320), random(52, 78)))],
   ];
 }
 
@@ -320,7 +427,8 @@ function garden(random) {
 
 
 // FACET DRAWER
-// Draws cut gems, lit from the top left, that float over a folded sheet.
+// Draws long glassy forms, lit from the top left, that turn through space over
+// a folded sheet.
 function facets(random) {
   const light = [-0.48, -0.62, 0.62];
   const cross = ([ax, ay, az], [bx, by, bz]) => [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
@@ -336,8 +444,8 @@ function facets(random) {
     return { x1, y1, x2: (next[0] + last[0]) / 2, y2: (next[1] + last[1]) / 2, stops: [[0, from], [1, to]] };
   };
 
-  const step = 230, grid = times(8, (row) => times(12, (col) => [
-    (col - 1) * step + (row % 2) * step * 0.5 + random(-60, 60), (row - 1) * step * 0.82 + random(-46, 46), random(-95, 95)]));
+  const step = 140, grid = times(12, (row) => times(18, (col) => [
+    (col - 1) * step + (row % 2) * step * 0.5 + random(-36, 36), (row - 1) * step * 0.82 + random(-28, 28), random(-58, 58)]));
   const sheet = grid.slice(1).flatMap((row, r) => row.slice(1).flatMap((_, c) => {
     const above = grid[r];
     const corners = r % 2
@@ -349,89 +457,69 @@ function facets(random) {
     });
   }));
 
-  // Lists a gem's faces from rings of corners, [corners, radius, height, turn],
-  // between two flat or pointed ends.
-  const cut = (rings, stretch = 1) => {
-    const made = rings.map(([n, r, z, turn = 0]) => times(n, (i) => {
-      const angle = (i + turn) / n * TURN;
-      return [Math.cos(angle) * r, Math.sin(angle) * r * stretch, z];
-    }));
-    const between = made.slice(1).flatMap((low, k) => {
-      const high = made[k], ring = high.length === 1 ? low : high, [end] = high.length === 1 ? high : low;
-      const next = (list, i) => list[(i + 1) % list.length];
-      if (high.length === 1 || low.length === 1) return ring.map((point, i) => [end, point, next(ring, i)]);
-      const turned = Boolean(rings[k + 1][3]);
-      if (turned === Boolean(rings[k][3])) return high.map((point, i) => [point, next(high, i), next(low, i), low[i]]);
-      // Rings half a step apart are joined by triangles instead.
-      return high.flatMap((point, i) => (turned
-        ? [[point, next(high, i), low[i]], [next(high, i), low[i], next(low, i)]]
-        : [[point, low[i], next(low, i)], [point, next(high, i), next(low, i)]]));
+  // A form: a chain of uneven four-cornered solids, each joined to the next by a
+  // whole side, which twists along a bent line and thins out at both ends.
+  const form = (path, links, thick, turn, flat = 1) => {
+    const spine = (t) => [0, 1, 2].map((i) => {
+      const [a, b, c, d] = path.map((point) => point[i]);
+      return a * (1 - t) ** 3 + 3 * b * t * (1 - t) ** 2 + 3 * c * t * t * (1 - t) + d * t ** 3;
     });
-    return [made[0], ...between, made.at(-1)].filter((face) => face.length > 2);
-  };
-  const brilliant = cut([[8, 0.56, 0.42], [8, 0.84, 0.24, 0.5], [8, 1, 0.02], [8, 0.62, -0.38, 0.5], [1, 0, -0.86]]);
-  const stepped = cut([[8, 0.5, 0.36], [8, 0.76, 0.24], [8, 0.94, 0.04], [8, 0.7, -0.24], [8, 0.36, -0.5]], 1.45);
-  const quartz = cut([[1, 0, 1.75], [6, 0.52, 1.05], [6, 0.58, -1.05], [1, 0, -1.6]]);
-  const gem = (faces, x, y, size, [a, b, c]) => {
-    const turned = ([px, py, pz]) => {
-      const [y1, z1] = [py * Math.cos(a) - pz * Math.sin(a), py * Math.sin(a) + pz * Math.cos(a)];
-      const [x2, z2] = [px * Math.cos(b) + z1 * Math.sin(b), z1 * Math.cos(b) - px * Math.sin(b)];
-      return [x + (x2 * Math.cos(c) - y1 * Math.sin(c)) * size, y + (x2 * Math.sin(c) + y1 * Math.cos(c)) * size, z2 * size];
-    };
-    const middle = turned([0, 0, 0]);
-    const placed = faces.map((face) => {
-      const points = face.map(turned), way = facing(points);
-      const inward = way.reduce((sum, n, i) => sum + n * (points[0][i] + points[1][i] + points[2][i] - 3 * middle[i]), 0) < 0;
-      return { points, out: inward ? way.map((n) => -n) : way };
+    const corners = times(links + 3, (k) => {
+      const t = k / (links + 2), [x, y, z] = spine(t), [ax, ay] = spine(Math.max(0, t - 0.02)), [bx, by] = spine(Math.min(1, t + 0.02));
+      const long = Math.hypot(bx - ax, by - ay) || 1, reach = thick * Math.sin(Math.PI * mix(0.06, 0.95, t)) ** 0.7 * random(0.6, 1.35), angle = turn + k * 2.3005;
+      const aside = Math.cos(angle) * reach;
+      return [x - (by - ay) / long * aside, y + (bx - ax) / long * aside, z + Math.sin(angle) * reach * flat];
     });
-    const front = placed.filter(({ out }) => out[2] > 0), back = placed.filter(({ out }) => out[2] <= 0);
-    // A gradient is lost on a small gem, and costs time to draw.
-    const shade = (points, from, to) => (size < 50 ? { opacity: (from + to) / 2 } : { fade: sheen(points, from, to) });
-    const rim = polygon(hull(placed.flatMap(({ points }) => points)));
+    const faces = times(links, (k) => {
+      const solid = corners.slice(k, k + 4), middle = [0, 1, 2].map((i) => solid.reduce((sum, corner) => sum + corner[i], 0) / 4);
+      // The other two sides are shared with the neighbors, and so inside.
+      const sides = [[0, 1, 3], [0, 2, 3], ...(k ? [] : [[0, 1, 2]]), ...(k < links - 1 ? [] : [[1, 2, 3]])];
+      return sides.map((side) => {
+        const points = side.map((i) => solid[i]), way = facing(points);
+        const inward = way.reduce((sum, n, i) => sum + n * (points[0][i] - middle[i]), 0) < 0;
+        // Turned the same way on the page, so that overlaps add up.
+        const out = inward ? way.map((n) => -n) : way, clockwise = way[2] > 0;
+        return { points: clockwise ? points : points.toReversed(), out, near: points[0][2] + points[1][2] + points[2][2] };
+      });
+    }).flat().sort((a, b) => a.near - b.near);
+    const front = faces.filter(({ out }) => out[2] > 0), back = faces.filter(({ out }) => out[2] <= 0);
+    // A gradient is lost on a small form, and costs time to draw.
+    const shade = (points, from, to) => (thick < 40 ? { opacity: (from + to) / 2 } : { fade: sheen(points, from, to) });
     return [
-      { tone: 1, d: rim, opacity: 0.88 },
+      { tone: 1, d: front.map(({ points }) => polygon(points)).join(""), opacity: 0.85 },
       // The far side shows through, lit from within.
       ...back.map(({ points, out }) => {
         const shine = lit(out.map((n) => -n));
-        return { tone: 4, d: polygon(points), ...shade(points, shine * 0.75, shine * 0.15) };
+        return { tone: 4, d: polygon(points), ...shade(points, shine * 0.7, shine * 0.1) };
       }),
       ...front.map(({ points, out }) => {
-        const shine = lit(out) ** 3;
-        return { tone: 5, d: polygon(points), ...shade(points, 0.06 + shine * 0.95, 0.04 + shine * 0.4) };
+        const shine = lit(out) ** 2.4;
+        return { tone: 5, d: polygon(points), ...shade(points, 0.05 + shine * 0.95, 0.03 + shine * 0.3) };
       }),
-      { tone: 5, d: front.map(({ points }) => polygon(points)).join(""), width: Math.max(0.6, size / 170), opacity: 0.75 },
+      { tone: 5, d: front.map(({ points }) => polygon(points)).join(""), width: 0.7, opacity: 0.7 },
     ];
+  };
+  // Places a form by its middle. `pulls` are the two points it bends toward, in
+  // units of its size.
+  const place = (x, y, size, angle, thick, links, ...pulls) => {
+    const path = [[-1, 0], ...pulls, [1, 0]].map(([along, aside], i) => [
+      x + size * (along * Math.cos(angle) - aside * Math.sin(angle)), y + size * (along * Math.sin(angle) + aside * Math.cos(angle)), i % 2 * size * 0.4]);
+    return form(path, links, thick, random(0, TURN));
   };
   return [
     sheet,
     [
-      ...gem(quartz, 250, 830, 125, [1.25, 0.5, 0.35]),
-      ...gem(brilliant, 760, 640, 130, [1.2, 0.2, -0.25]),
-      ...gem(stepped, 1180, 850, 118, [0.7, 0.4, 0.5]),
-      ...gem(brilliant, 1720, 500, 160, [0.85, -0.4, 0.35]),
+      ...place(290, 640, 250, -1.15, 60, 21, [-0.3, 0.7], [0.4, -0.6]),
+      ...place(980, 290, 200, 0.45, 48, 19, [-0.4, -0.7], [0.3, 0.8]),
+      ...place(1660, 380, 220, 2.2, 52, 20, [-0.2, 0.9], [0.5, 0.5]),
     ],
-    [...[[90, 520], [470, 960], [560, 430], [960, 930], [1010, 500], [1330, 610], [1440, 330]].flatMap(([x, y], i) =>
-      gem([brilliant, quartz, stepped][i % 3], x, y, random(20, 44), [random(0.6, 1.3), random(-0.8, 0.8), random(-1, 1)])),
-      ...gem(brilliant, 1540, 990, 215, [1.05, -0.3, 0.22])],
+    [
+      ...place(1250, 800, 290, -0.5, 68, 23, [-0.4, -0.7], [0.2, 0.9]),
+      ...[[110, 260], [690, 900], [700, 470], [1420, 170], [1810, 890]].flatMap(([x, y]) =>
+        place(x, y, random(26, 46), random(0, TURN), random(20, 26), 3, [-0.3, 0.2], [0.3, -0.2])),
+    ],
   ];
 }
-
-
-// HULL FINDER
-// Finds the points around the outside of a set.
-function hull(points) {
-  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const half = (list) => list.reduce((kept, p) => {
-    const turnsIn = () => {
-      const [a, b] = kept.slice(-2);
-      return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) <= 0;
-    };
-    while (kept.length > 1 && turnsIn()) kept.pop();
-    return [...kept, p];
-  }, []);
-  return [...half(sorted).slice(0, -1), ...half(sorted.reverse()).slice(0, -1)];
-}
-
 
 
 // =============================================================================
@@ -464,5 +552,95 @@ function orbits(random) {
     [{ tone: 1, d: circle(...sun, 560) }, glow(2, 380, 1, 0.75), ...rings(420, 980, 9, 130, 2, 2)],
     [glow(4, 210, 0.95, 0.4), ...rings(...sun, 8, 105, 3, 2), ...planets(420, 980, 9, 130, 3)],
     [...planets(...sun, 8, 105, 5), ...times(60, () => ({ tone: 4, d: circle(random(0, WIDTH), random(0, HEIGHT), random(1.5, 4)) }))],
+  ];
+}
+
+
+
+// =============================================================================
+// BLOOM
+// =============================================================================
+
+
+// BLOOM DRAWER
+// Draws two ruffled sheets that open from below like a flower, after the
+// wallpaper of Windows 11.
+function bloom() {
+  const light = [-0.55, -0.55, 0.62];
+  const bump = (n, middle, wide) => Math.exp(-(((n - middle) / wide) ** 2));
+  // A sheet that hangs from its rim down to a root. Its rim swings from side to
+  // side, from the shortest fold in front to the longest at the back.
+  // - `root`: where the folds meet
+  // - `folds`, `strips`: how many times it swings, and the strips it is drawn as
+  // - `way`, `swing`, `reach`: the middle, width and length of a fold, each as
+  //   [front, back]
+  // - `tip`: the angle at which folds are longest
+  // - `glow`: how much light there is, from 0 to 1
+  const sheet = ({ root, folds, way, swing, reach, tip, strips, glow }) => {
+    // Moves faster at the ends of a fold than between them.
+    const ease = (n, much) => n + much * Math.sin(n * TURN) / TURN;
+    const spot = (u, v) => {
+      const fold = ease(u * folds, 0.55), angle = mix(...way, fold / folds) - 0.16 * Math.sin(v * Math.PI)
+        + mix(...swing, fold / folds) * Math.cos(fold * Math.PI) * (1 + 0.16 * Math.sin(fold * 1.9)) * v ** 0.62;
+      const wave = 1 + 0.36 * bump(angle, tip, 0.45) + 0.045 * Math.sin(angle * 4.4 + u * 9);
+      // Folds lengthen mostly at their ends, which rounds them.
+      const far = mix(...reach, ease(fold, 0.85) / folds) * wave * v;
+      return [root[0] + Math.cos(angle) * far, root[1] + Math.sin(angle) * far, -fold * 210 - 150 * v * v];
+    };
+    // Finds how much light a place catches, on either side of the sheet.
+    const lit = (u, v) => {
+      const here = spot(u, v), [a, b] = [spot(u + 0.0008, v), spot(u, v - 0.02)].map((end) => end.map((n, i) => n - here[i]));
+      const out = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], long = Math.hypot(...out) || 1;
+      const facing = out.reduce((sum, n, i) => sum + n * light[i], 0) / long * Math.sign(out[2] || 1);
+      return Math.max(0, Math.min(1, 0.42 + facing * 0.62)) ** 1.5 * glow;
+    };
+    // Places the strips closer together where the rim is long or turns.
+    const fine = times(strips * 5 + 1, (i) => i / strips / 5), rims = fine.map((u) => spot(u, 1));
+    const total = rims.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - rims[i][0], y - rims[i][1]), 0);
+    const marks = [0];
+    let gone = 0;
+    for (let i = 1; i < fine.length; i++) {
+      gone += Math.hypot(rims[i][0] - rims[i - 1][0], rims[i][1] - rims[i - 1][1]) / total * 0.5 + 0.5 / (strips * 5);
+      if (gone * strips >= marks.length) marks.push(fine[i]);
+    }
+    const low = 0.2;
+    // The back is drawn first, and each strip hides what is behind it.
+    return times(marks.length - 1, (i) => {
+      // Strips overlap by half, or the page would show between them.
+      const [first, middle, last] = [0, 1, 2].map((k) => marks[Math.min(marks.length - 1, marks.length - 2 - i + k)]);
+      if (spot(first, 1)[1] > HEIGHT + 60) return [];
+      const side = (at) => times(5, (k) => spot(at, mix(low, 1, k / 4)));
+      const [x1, y1] = spot(first, low), [x2, y2] = spot(first, 1), rim = [first, middle, last].map((u) => at(spot(u, 1))).join("L");
+      const stops = [0.68, 0.84, 0.94, 1].map((v) => [(v - low) / (1 - low), 1, lit(first, v) * mix(0.02, 1.15, ((v - 0.68) / 0.32) ** 1.25)]);
+      return [
+        { tone: 5, d: polygon([...side(first), spot(middle, 1), ...side(last).reverse()]), fade: { x1, y1, x2, y2, stops } },
+        { tone: 1, d: `M${rim}`, width: 1.6, opacity: mix(0.25, 0.9, glow) },
+      ];
+    }).flat();
+  };
+  return [
+    [{ tone: 2, d: circle(1060, 640, 900), fade: { cx: 1060, cy: 640, r: 900, stops: [[0, 0.7], [0.5, 0.3], [1, 0]] } }],
+    sheet({ root: [960, 1330], folds: 9, way: [-1.15, -0.86], swing: [0.3, 0.46], reach: [170, 770], tip: -0.62, strips: 230, glow: 0.62 }),
+    sheet({ root: [940, 1330], folds: 13, way: [-1.9, -1.5], swing: [0.34, 0.66], reach: [170, 880], tip: -1.1, strips: 480, glow: 1 }),
+  ];
+}
+
+
+// =============================================================================
+// AURORA
+// =============================================================================
+
+
+// AURORA DRAWER
+// Draws a few upright bands of light that overlap and fade toward the bottom.
+function aurora() {
+  const band = (tone, x, wide, long, solid) => ({
+    tone, d: `M${x} -20h${wide}V${long}h${-wide}Z`,
+    fade: { x1: 0, x2: 0, y1: 0, y2: long, stops: [[0, solid], [0.35, solid * 0.6], [0.7, solid * 0.18], [1, 0]] },
+  });
+  return [
+    [band(2, 120, 620, 1080, 0.9), band(2, 1080, 700, 960, 0.8)],
+    [band(3, 420, 460, 860, 0.7), band(3, 1420, 300, 1040, 0.7)],
+    [band(5, 660, 130, 1000, 0.55), band(4, 1240, 330, 700, 0.55)],
   ];
 }
