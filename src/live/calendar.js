@@ -37,7 +37,7 @@ export function upcomingEvents(events, now, max) {
 
 // LOCAL DAY COUNTER
 // Counts whole days since 1970 on the local calendar, for comparing dates.
-export function localDay(unix) {
+function localDay(unix) {
   const date = new Date(unix * 1000);
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 1000 / DAY;
 }

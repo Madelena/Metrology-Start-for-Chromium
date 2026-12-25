@@ -35,7 +35,7 @@ export function openMenu(items, { x, y, owner = document.activeElement }) {
 
 // MENU CLOSER
 // Closes the open menu, giving focus back unless `refocus` is false.
-export function closeMenu(refocus = true) {
+function closeMenu(refocus = true) {
   if (!open) return;
   const { box, owner, sub } = open;
   open = null;

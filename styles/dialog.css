@@ -127,6 +127,8 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var
 /* COLORS */
 .swatches { display: grid; grid-template-columns: repeat(11, 24px); gap: 4px; }
 .swatch, .swatches input { width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius); background: var(--swatch); }
+.swatches input::-webkit-color-swatch-wrapper { padding: 0; }
+.swatches input::-webkit-color-swatch { border: 1px dashed var(--text); border-radius: var(--radius); }
 .swatch[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 1px; }
 
 

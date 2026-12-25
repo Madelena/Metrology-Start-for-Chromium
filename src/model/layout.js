@@ -11,7 +11,7 @@ import { isPlaced } from "./arrange.js";
 export const SIZE = { small: 0, medium: 1, wide: 2, large: 3 };
 export const SIZE_NAMES = ["small", "medium", "wide", "large"];
 export const SHADE_EFFECTS = ["darken", "gradient", "accent", "blur"];
-export const DEFAULT_ACCENT = "#0078d4";
+const DEFAULT_ACCENT = "#0078d4";
 
 const SHADE_STRENGTHS = { darken: 45, gradient: 50, accent: 45, blur: 50 };
 const FEED_LOOK = { showPicture: true, showDescription: false, headlineLines: 0 };
@@ -42,7 +42,7 @@ let nextKey = 1;
 
 // KEY MAKER
 // Makes a key that tells one tile or group from another while the page is open.
-export function newKey() {
+function newKey() {
   return "k" + nextKey++;
 }
 
@@ -188,7 +188,7 @@ export function isZone(name) {
 // TILE READER
 // Reads a tile from layout.json, clamping every value, or null when this
 // extension has no such kind of tile.
-export function readTile(raw) {
+function readTile(raw) {
   if (!raw || typeof raw !== "object") return null;
   const feeds = Array.isArray(raw.feeds) ? raw.feeds.map(readFeed).filter(Boolean) : [];
   let source = raw;
@@ -240,7 +240,7 @@ function differing(value, defaults) {
 
 // TILE WRITER
 // Writes a tile for layout.json, leaving out options at their defaults.
-export function writeTile(tile) {
+function writeTile(tile) {
   const json = { id: tile.id, size: tile.size, live: tile.live };
   if (isPlaced(tile)) Object.assign(json, { row: tile.row, col: tile.col });
   for (const key of ["label", "image", "siteName", "siteIcon", "siteColor", "place", "link"]) {

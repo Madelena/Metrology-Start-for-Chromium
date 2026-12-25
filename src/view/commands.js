@@ -39,7 +39,8 @@ export function showMenu(target, point) {
 export function onContextMenu(event) {
   if (event.target.closest("input")) return;
   event.preventDefault();
-  if (yieldToMenu()) showMenu(event.target, { x: event.clientX, y: event.clientY });
+  const { target, clientX: x, clientY: y } = event;
+  yieldToMenu(() => showMenu(target, { x, y }));
 }
 
 

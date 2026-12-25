@@ -1,16 +1,17 @@
 // =============================================================================
 // PAGES
 // =============================================================================
-// Pans the tiles, and moves between them and All bookmarks, by the buttons or by
-// pulling past the end of the tiles.
+// Pans the tiles, and moves between them and All bookmarks, by the buttons or
+// by pulling past the end of the tiles.
 
 import { renderBookmarks } from "./bookmarks-page.js";
 import { lessMotion } from "./dom.js";
 import { isDragging } from "./drag.js";
 import { currentTile, focusTile } from "./surface.js";
 
-// Wheel events further apart than this begin a new gesture. A finger takes up to
-// 300ms to go back for another turn of the wheel, which must not count as one.
+// Wheel events further apart than this begin a new gesture. A finger takes up
+// to 300ms to go back for another turn of the wheel, which must not count as
+// one.
 const GESTURE_GAP = 350;
 // How far past the end to scroll, and how long to wait before springing back.
 const THRESHOLD = 240, SPRING_WAIT = 180;

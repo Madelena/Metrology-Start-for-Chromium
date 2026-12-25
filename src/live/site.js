@@ -81,7 +81,7 @@ function pageColor(page) {
 
 // ICON LINK LISTER
 // Lists a page's icons as URLs, the largest first and drawings before those.
-export function iconLinks(page, base) {
+function iconLinks(page, base) {
   const links = [...page.querySelectorAll('link[rel~="icon" i], link[rel="apple-touch-icon" i], link[rel="apple-touch-icon-precomposed" i]')];
   const size = (link) => {
     if (/svg/i.test(link.type) || /\.svg(\?|$)/i.test(link.getAttribute("href"))) return 1000;
@@ -133,7 +133,7 @@ async function drawPicture(blob) {
 
 // PICTURE COLOR FINDER
 // Finds the main color of a picture, or "".
-export async function pictureColor(blob) {
+async function pictureColor(blob) {
   const pixels = await drawPicture(blob);
   return pixels ? dominantColor(pixels) : "";
 }

@@ -14,7 +14,8 @@ import { releaseTilt } from "./pointer.js";
 import { focusTile, groupSizes, groupView, renderSurface, rowsShown, tileView } from "./surface.js";
 
 const START_DISTANCE = 12;
-const TOUCH_HOLD = 500;
+// Shorter than the browser's own hold, which asks for the menu.
+const TOUCH_HOLD = 400;
 const EDGE = 60, EDGE_SPEED = 14;
 
 let surface = null;
@@ -43,14 +44,15 @@ export function startDrag(root) {
 export const isDragging = () => Boolean(drag);
 
 
-// TOUCH HOLD YIELDER
-// Yields a held tile to its menu: drops the drag if it has not moved yet, and
-// returns whether the menu may open.
-export function yieldToMenu() {
-  if (drag?.moved) return false;
-  if (drag) finish(false);
-  forget();
-  return true;
+// MENU YIELDER
+// Yields to a menu that `open` shows: at once, or once a finger holding a tile
+// lets go, as it may yet drag it.
+export function yieldToMenu(open) {
+  if (drag) drag.menu = open;
+  else {
+    forget();
+    open();
+  }
 }
 
 
@@ -276,7 +278,9 @@ function release() {
   };
   addEventListener("click", stop, { capture: true, once: true });
   setTimeout(() => removeEventListener("click", stop, { capture: true }));
-  finish(drag.moved);
+  const { moved, menu } = drag;
+  finish(moved);
+  if (!moved) menu?.();
 }
 
 

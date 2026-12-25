@@ -15,6 +15,9 @@ async function wheel(page, notches, amount = 100) {
   for (let i = 0; i < notches; i++) await page.mouse.wheel(0, amount);
 }
 
+
+// OPEN CHECKER
+// Checks whether All bookmarks is open.
 const open = (page) => page.evaluate(() => document.getElementById("pages").classList.contains("bookmarks"));
 
 

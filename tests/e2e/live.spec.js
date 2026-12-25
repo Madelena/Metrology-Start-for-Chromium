@@ -1,13 +1,17 @@
 // =============================================================================
 // LIVE DATA TESTS
 // =============================================================================
-// Checks the feed parser against Metrology Start's fixtures, the live tiles, and
-// that nothing is sent anywhere it should not be.
+// Checks the feed parser against Metrology Start's fixtures, the live tiles,
+// and that nothing is sent anywhere it should not be.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "./extension.js";
 
 const fixtures = new URL("../fixtures/", import.meta.url);
+
+
+// FIXTURE READER
+// Reads a fixture file as text.
 const read = (name) => readFileSync(new URL(name, fixtures), "utf8");
 
 
@@ -44,6 +48,7 @@ test("refuses a feed that defines its own entities", async ({ start }) => {
 test.describe("live tiles", () => {
   test.use({ layout: { groups: [{ tiles: [
     { id: "rss:SITE/news.xml", size: 2 }, { id: "rss:SITE/missing.xml", size: 2 },
+    { id: "clock:Asia/Tokyo", size: 2 }, { id: "clock:", size: 1 },
     { id: "calendar:", size: 3, feeds: [{ url: "ics:SITE/today.ics" }] }, { id: "weather:39.8,-89.64", place: "Springfield", size: 3, units: "celsius" },
   ] }] } });
 
@@ -53,6 +58,8 @@ test.describe("live tiles", () => {
     await expect(news.locator(".hit")).toHaveAttribute("href", site.url + "story/1");
     await expect(news.locator(".pictured")).toBeVisible();
     await expect(missing.locator(".static")).toBeVisible();
+    await expect(start.locator('.tile[data-kind="clock"]').first()).toContainText(/day \u00b7 .*ahead\s*Tokyo/);
+    await expect(start.locator("#surface")).not.toContainText("[object");
     await expect(start.locator('.tile[data-kind="calendar"] .event')).toHaveCount(3);
     await expect(start.locator('.tile[data-kind="calendar"] .busy').first()).toBeVisible();
     await expect(start.locator('.tile[data-kind="weather"] .days > div')).toHaveCount(5);

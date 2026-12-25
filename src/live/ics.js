@@ -27,7 +27,7 @@ const WEEKDAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 
 // DAY COUNTER
 // Counts days from 1970-01-01 to a date, with months from 1.
-export function dayOf(year, month, day) {
+function dayOf(year, month, day) {
   const date = new Date(0);
   date.setUTCFullYear(year, month - 1, day);
   return date.getTime() / 1000 / DAY;
@@ -56,7 +56,7 @@ const formats = new Map();
 
 // UTC OFFSET FINDER
 // Finds a time zone's offset in seconds at a Unix time.
-export function offsetAt(zone, unix) {
+function offsetAt(zone, unix) {
   if (!formats.has(zone)) {
     formats.set(zone, new Intl.DateTimeFormat("en-US", {
       timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric",

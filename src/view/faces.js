@@ -2,8 +2,8 @@
 // FACES
 // =============================================================================
 // Builds what a tile shows: its static face, and the live faces it flips
-// through. Each face is { node, label, link }, and `ask` when selecting it should
-// first ask for a permission: a site's URL, or a feature's name.
+// through. Each face is { node, label, link }, and `ask` when selecting it
+// should first ask for a permission: a site's URL, or a feature's name.
 
 import { canOpen, faviconUrl, openPage } from "../live/browser.js";
 import { busyDays, eventTime, firstWeekday, monthGrid, upcomingEvents } from "../live/calendar.js";
@@ -62,7 +62,7 @@ function pictureLayer(tile, src, auto) {
 
 // STATIC FACE MAKER
 // Makes the face with a tile's icon and name.
-export function staticFace(tile, note = "", ask = "") {
+function staticFace(tile, note = "", ask = "") {
   const made = face(tile, "static", tileIcon(tile), { label: note });
   made.ask = ask;
   made.node.dataset.icon = tile.iconSize;
@@ -293,7 +293,7 @@ function clockFaces(tile) {
   const wide = tile.size >= SIZE.wide;
   const day = wide ? date : weekday;
   // Only Large has room for the day and the difference on lines of their own.
-  const lines = tile.size === SIZE.large ? [day, difference] : [difference && wide ? `${weekday}, ${difference}` : difference || day];
+  const lines = tile.size === SIZE.large ? [day, difference] : [difference && wide ? `${weekday} \u00b7 ${difference}` : difference || day];
   return [face(tile, "clock", [
     el("span", { class: "big" }, time, period && tile.size !== SIZE.small && el("small", { text: period })),
     tile.size !== SIZE.small && lines.filter(Boolean).map((text) => el("span", { class: "quiet", text })),
@@ -316,7 +316,7 @@ function listFaces(tile) {
 // LIST ITEM MAKER
 // Makes the link for one page of a list; a closed tab comes back with its
 // history rather than as a new visit.
-export function listItem({ title, url, session, tabs = 1 }) {
+function listItem({ title, url, session, tabs = 1 }) {
   const text = tabs > 1 ? t("windowOfTabs", title, tabs - 1) : title;
   const open = (event) => {
     const newTab = event.ctrlKey || event.metaKey || event.button === 1;

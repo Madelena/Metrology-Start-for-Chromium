@@ -68,7 +68,7 @@
   "localTime": { "message": "Local time" },
   "selectToAllow": { "message": "Select to allow access" },
   "selectToShow": { "message": "Select to show" },
-  "nothingHere": { "message": "Nothing here yet" },
+  "nothingHere": { "message": "Nothing here" },
   "windowOfTabs": { "message": "$1 and $2 more" },
   "untitledEvent": { "message": "Untitled event" },
   "nothingComing": { "message": "No upcoming events" },

@@ -66,7 +66,7 @@ async function recentlyClosed() {
       session: tab?.sessionId ?? window.sessionId,
       tabs: window?.tabs?.length ?? 1,
     };
-  }).filter((item) => canOpen(item.url) && item.url !== location.href && !item.url.startsWith("chrome://newtab"));
+  }).filter(({ url }) => canOpen(url) && !/^(about:|chrome:\/\/newtab)/.test(url) && url !== location.href);
 }
 
 

@@ -137,6 +137,27 @@ test.describe("while vertical", () => {
     expect(groups[0].tiles.find((x) => x.siteName === "alpha")).toMatchObject({ row: 2, col: 4 });
   });
 
+  test("a tile dropped under a group column starts a group there", async ({ start }) => {
+    const { x, y } = await tile(start, "echo").boundingBox();
+    await drag(start, "alpha", x + 60, y + 60);
+    const zone = await start.locator(".new-group").nth(1).boundingBox();
+    await start.mouse.move(zone.x + 100, zone.y + 20, { steps: 5 });
+    await start.mouse.up();
+    await expect.poll(() => names(start)).toEqual(["bravo carol", "delta echo", "alpha"]);
+    expect((await savedLayout(start)).groups[2].column).toBe(1);
+  });
+
+  test("a group dropped under another joins its column", async ({ start }) => {
+    const first = start.locator(".group").first();
+    await first.locator(".group-header").hover();
+    await first.locator(".grip").hover();
+    await start.mouse.down();
+    const { x, y, height } = await start.locator(".group").nth(1).boundingBox();
+    await start.mouse.move(x + 80, y + height + 30, { steps: 8 });
+    await start.mouse.up();
+    await expect.poll(async () => (await savedLayout(start)).groups.map((g) => `${g.column}${g.name}`)).toEqual(["1Group 2", "1Group 1"]);
+  });
+
   test("going to horizontal and back leaves every cell as it was", async ({ start }) => {
     const cells = async () => (await savedLayout(start)).groups.map((g) => g.tiles.map((x) => [x.siteName, x.row, x.col]));
     const before = await cells();

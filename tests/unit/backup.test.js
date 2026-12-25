@@ -14,6 +14,10 @@ const { layout } = readLayout({ groups: [{ name: "One", tiles: [
   { id: "calendar:", size: 3, feeds: [{ url: "ics:https://cal.test/secret.ics" }] },
   { id: "rss:https://b.test/feed", size: 2 },
 ] }] });
+
+
+// PICTURE READER
+// Reads any saved picture as the same tiny one.
 const picture = async () => "data:image/png;base64,AAAA";
 
 

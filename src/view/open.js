@@ -47,8 +47,8 @@ async function allow(ask) {
 
 
 // LIST OPENER
-// Opens a browser tile: into its list from the keyboard, or as a menu when it is
-// too small to show one; a folder's empty space goes to All bookmarks.
+// Opens a browser tile: into its list from the keyboard, or as a menu when it
+// is too small to show one; a folder's empty space goes to All bookmarks.
 function openList(view, newTab) {
   const { tile, el, hit } = view;
   const items = liveEntry(ownKey(tile)).data?.items ?? [];

@@ -108,7 +108,7 @@ export const cardIsOpen = () => cards.size > 0;
 
 
 // Adds headings, rows and groups of rows to a card.
-export class Rows {
+class Rows {
   constructor(card, box, child = false) {
     this.card = card;
     this.box = box;

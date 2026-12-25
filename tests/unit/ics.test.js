@@ -10,7 +10,15 @@ import { readFileSync } from "node:fs";
 import { parseCalendar, wallToUnix } from "../../src/live/ics.js";
 
 const ZONE = "Australia/Adelaide";
+
+
+// FIXTURE READER
+// Reads a fixture file as text.
 const read = (name) => readFileSync(new URL(`../fixtures/${name}`, import.meta.url), "utf8");
+
+
+// ISO FORMATTER
+// Formats Unix seconds as the fixtures write times.
 const iso = (unix) => new Date(unix * 1000).toISOString().replace(".000", "");
 
 for (const name of ["ics-basic", "ics-recurring", "ics-zones"]) {

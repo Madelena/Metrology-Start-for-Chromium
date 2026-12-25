@@ -1,7 +1,8 @@
 // =============================================================================
 // PLAYWRIGHT CONFIG
 // =============================================================================
-// Runs the tests in tests/e2e, each in its own browser with the extension loaded.
+// Runs the tests in tests/e2e, each in its own browser with the extension
+// loaded.
 
 import { defineConfig } from "@playwright/test";
 
@@ -11,5 +12,5 @@ export default defineConfig({
   fullyParallel: true,
   workers: 6,
   reporter: "line",
-  use: { trace: "retain-on-failure" },
+  use: { screenshot: "only-on-failure" },
 });

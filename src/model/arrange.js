@@ -13,7 +13,7 @@ export const SPANS = [
 ];
 
 // Cells across one column of a group while Scroll direction is Horizontal.
-export const PACK_COLS = 4;
+const PACK_COLS = 4;
 
 
 // CELL STEPPER

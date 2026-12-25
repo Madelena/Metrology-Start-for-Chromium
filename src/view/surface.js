@@ -11,7 +11,8 @@ import { el, unit } from "./dom.js";
 import { icon } from "./icons.js";
 import { TileView } from "./tile.js";
 
-// Design pixels, as in _docs/design-spec.md; the CSS has the same in tokens.css.
+// Design pixels, as in _docs/design-spec.md; the CSS has the same in
+// tokens.css.
 const PITCH = 52, GAP = 4, COLUMN_GAP = 32, HEADER = 32;
 
 const tiles = new Map();
@@ -82,9 +83,8 @@ function shapeOf(layout) {
 
 // THE SURFACE RENDERER
 // Renders a layout, reusing the elements of tiles and groups it already has.
-// opts:
-// - `hold`: a map of group keys to the least { cols, rows } they keep, so a drag
-//   does not make groups slide out from under the pointer
+// opts: - `hold`: a map of group keys to the least { cols, rows } they keep, so
+// a drag   does not make groups slide out from under the pointer
 export function renderSurface(layout, { hold } = {}) {
   shownLayout = layout;
   shape = shapeOf(layout);

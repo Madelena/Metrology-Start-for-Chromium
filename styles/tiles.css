@@ -58,6 +58,11 @@
 .hit { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: default; -webkit-user-drag: none; }
 .tile:has(.hit:focus-visible) { z-index: 3; }
 
+/* Contrast themes drop the fill, so a border has to show where a tile ends. */
+@media (forced-colors: active) {
+  .plate { border: 1px solid CanvasText; }
+}
+
 /* Tilt and press, set by src/view/pointer.js. */
 .tile.pressed { transform: perspective(800px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(.97); }
 

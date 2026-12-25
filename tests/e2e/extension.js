@@ -109,9 +109,12 @@ export { expect };
 
 
 // SAVED LAYOUT READER
-// Reads the layout the page has saved.
+// Reads the layout the page has saved, waiting for the first save if a new
+// install has not made one yet.
 export const savedLayout = (page) => page.evaluate(async () => {
-  const { savedBy, ...layout } = (await chrome.storage.local.get("layout")).layout ?? {};
+  let saved;
+  while (!(saved = (await chrome.storage.local.get("layout")).layout)) await new Promise((next) => setTimeout(next, 20));
+  const { savedBy, ...layout } = saved;
   return layout;
 });
 

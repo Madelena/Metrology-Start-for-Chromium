@@ -10,6 +10,9 @@ import { firstLayout, newShade, newTile, readLayout, writeLayout } from "../../s
 import { calendarUrl, hostOf, originPattern, webUrl } from "../../src/model/links.js";
 import { contrastWithWhite, dominantColor, hexColor, PALETTE, readableFill } from "../../src/model/color.js";
 
+
+// FIXTURE READER
+// Reads a fixture file as JSON.
 const fixture = (name) =>
   JSON.parse(readFileSync(new URL(`../fixtures/${name}`, import.meta.url), "utf8"));
 

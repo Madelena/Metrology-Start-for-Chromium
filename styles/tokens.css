@@ -12,13 +12,19 @@
   /* One design pixel, larger than a CSS pixel as in Metrology Start's full
      screen. */
   --u: 1.25px;
+}
+
+/* Set again on a dialog's preview, which has a --u of its own. */
+:root, .preview-tile {
   --cell: calc(48 * var(--u));
   --gap: calc(4 * var(--u));
   --pitch: calc(52 * var(--u));
   --column-gap: calc(32 * var(--u));
   --group-gap: calc(24 * var(--u));
   --header: calc(32 * var(--u));
+}
 
+:root {
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --page-slide: 250ms cubic-bezier(.1, .9, .2, 1);
   --push: 200ms cubic-bezier(.1, .9, .2, 1);

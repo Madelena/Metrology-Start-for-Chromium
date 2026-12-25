@@ -6,6 +6,10 @@
 import { expect, savedLayout, sites, test, tile } from "./extension.js";
 
 const TILES = sites([[["alpha", 1, 0, 0], ["bravo", 1, 0, 2], ["carol", 2, 2, 0]], [["delta", 1, 0, 0], ["echo", 1, 0, 2]]]);
+
+
+// NAME READER
+// Reads each saved group as a list of its tiles' names.
 const names = async (page) => (await savedLayout(page)).groups.map((g) => g.tiles.map((x) => x.siteName).join(" "));
 
 // The tile that has the keyboard's focus, by name.

@@ -39,6 +39,14 @@ test.describe("Customize tile", () => {
     expect(await savedLayout(start)).toEqual(before);
   });
 
+  test("the preview holds even a Large tile", async ({ start }) => {
+    await customize(start, tile(start, "alpha"));
+    await start.getByRole("combobox", { name: "Tile size" }).selectOption("Large");
+    const [pane, shown] = [await start.locator(".preview-pane").boundingBox(), await start.locator(".preview-tile .tile").boundingBox()];
+    expect(shown.x).toBeGreaterThanOrEqual(pane.x);
+    expect(shown.x + shown.width).toBeLessThanOrEqual(pane.x + pane.width);
+  });
+
   test("OK saves, and a bad link keeps it open", async ({ start }) => {
     await customize(start, tile(start, "alpha"));
     await start.getByRole("textbox", { name: "Name" }).fill("Renamed");
