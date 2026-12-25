@@ -5,5 +5,6 @@
     path { fill: none; stroke: #1f1f1f; }
     @media (prefers-color-scheme: dark) { path { stroke: #fff; } }
   </style>
-  <path d="M1.5 1.5h5v5h-5zM9.5 1.5h5v5h-5zM1.5 9.5h5v5h-5zM9.5 9.5h5v5h-5z"/>
+  <!-- Half a unit off center, as centering would blur the lines at 16px. -->
+  <path d="M.5.5h6v6h-6zM8.5.5h6v6h-6zM.5 8.5h6v6h-6zM8.5 8.5h6v6h-6z"/>
 </svg>
