@@ -4,9 +4,10 @@
 // Shows context menus and their submenus, for the pointer and the keyboard.
 
 import { el } from "./dom.js";
-import { icon } from "./icons.js";
 
 const EDGE = 8;
+// Characters that Segoe UI Symbol has, and other systems' fonts too.
+const CHECK = "\u2713", FORWARD = "\u276f";
 
 let open = null;
 
@@ -80,8 +81,8 @@ function buildMenu(items) {
       },
       onpointerenter: () => (item.items ? openSub(button, item.items, false) : box === open?.box && closeSub()),
     });
-    if (item.items) button.append(icon("forward"));
-    if (item.checked) button.append(icon("check"));
+    const mark = item.items ? FORWARD : item.checked && CHECK;
+    if (mark) button.append(el("span", { class: "symbol", "aria-hidden": "true", text: mark }));
     box.append(button);
   }
   return box;

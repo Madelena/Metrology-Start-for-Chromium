@@ -1,7 +1,7 @@
 // =============================================================================
-// SPACING TESTS
+// DIMENSIONS TESTS
 // =============================================================================
-// Checks that the code that places tiles follows styles/spacing.css.
+// Checks that the code that places tiles follows styles/dimensions.css.
 
 import { expect, test } from "./extension.js";
 
@@ -13,17 +13,17 @@ const websites = (count) => Array.from({ length: count }, (_, i) => ({ id: `url:
 test.use({ layout: { groups: [{ name: "One", tiles: websites(14) }, { name: "Two", tiles: websites(1) }] } });
 
 
-// SPACE SETTER
-// Sets spacing values, then changes the window so that the tiles are placed
-// again.
-async function setSpace(page, values) {
+// DIMENSION SETTER
+// Sets values from styles/dimensions.css, then changes the window so that the
+// tiles are placed again.
+async function setDimensions(page, values) {
   await page.evaluate((all) => Object.entries(all).forEach((pair) => document.documentElement.style.setProperty(...pair)), values);
   await page.setViewportSize({ width: 1366, height: 700 });
 }
 
 
 test("wider gaps move the tiles apart and fit fewer in a column", async ({ start }) => {
-  await setSpace(start, { "--space-tile": "20px", "--space-group-name": "40px" });
+  await setDimensions(start, { "--space-tile": "20px", "--space-group-name": "40px" });
   const boxes = () => start.locator(".group").first().locator(".tile").evaluateAll((all) => all.map((tile) => {
     const { left, top, right, bottom } = tile.getBoundingClientRect();
     return { left, top, right, bottom };
@@ -36,4 +36,11 @@ test("wider gaps move the tiles apart and fit fewer in a column", async ({ start
   }).toBe(true);
   const name = await start.locator(".group-name").first().boundingBox();
   expect(Math.round((await boxes())[0].top - name.y - name.height)).toBe(40);
+});
+
+test("a larger tile size makes every tile larger, with its gap kept", async ({ start }) => {
+  await setDimensions(start, { "--dim-tile": "80px" });
+  const first = start.locator(".group").first().locator(".tile");
+  await expect.poll(async () => (await first.first().boundingBox()).width).toBe(165);
+  await expect.poll(async () => Math.round((await first.nth(1).boundingBox()).x - (await first.first().boundingBox()).x)).toBe(170);
 });

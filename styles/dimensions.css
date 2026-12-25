@@ -1,0 +1,94 @@
+/* =============================================================================
+   DIMENSIONS
+   =============================================================================
+   The sizes, corners, paddings, margins and gaps of the start page: change them
+   here. Text has its own in type.css. */
+
+
+/* DESIGN PIXEL
+   What each length below is multiplied by: larger than a CSS pixel, as in
+   Metrology Start's full screen, except in a small window. */
+:root { --u: 1.25px; }
+@media (max-height: 640px), (max-width: 760px) {
+  :root { --u: 1px; }
+}
+
+
+/* SCALES
+   Make all the tiles, or all the spacing, larger or smaller at once: 1.1 is a
+   tenth larger. */
+:root, .preview-tile {
+  --tile-scale: 1;
+  --space-scale: 1;
+}
+
+
+/* SIZES
+   In design pixels. Set again on a dialog's preview, which has a --u of its
+   own. */
+:root, .preview-tile {
+  --dim: calc(var(--u) * var(--tile-scale));
+
+  /* Tiles: Medium is two Small ones and the gap between, Wide and Large four */
+  --dim-tile: calc(48 * var(--dim));            /* a Small tile */
+  --dim-name: calc(24 * var(--dim));            /* the row with the tile's name */
+
+  /* Icons on tiles */
+  --dim-icon-small: calc(24 * var(--dim));      /* Small tiles */
+  --dim-icon: calc(40 * var(--dim));            /* Medium and Wide tiles */
+  --dim-icon-large: calc(72 * var(--dim));      /* Large tiles, and a launch */
+  --dim-icon-name: calc(16 * var(--dim));       /* beside the name on live tiles */
+
+  /* Groups */
+  --dim-group-name: calc(26 * var(--u));        /* the row with a group's name */
+  --dim-group-icon: calc(14 * var(--u));        /* an automatic group's icon */
+}
+
+
+/* CONTROLS
+   In CSS pixels, to stay easy to use in a small window. */
+:root {
+  --dim-search: 320px;                          /* the search box's width */
+  --dim-search-height: 36px;
+  --dim-button: 40px;                           /* the round buttons */
+  --dim-button-icon: 20px;
+}
+
+
+/* CORNERS AND EDGES */
+:root { --radius: 0px; --radius-large: 0px; --reveal-width: 2px; }
+:root[data-tile-style="fluent"] { --radius: 4px; --radius-large: 8px; --reveal-width: 1px; }
+
+
+/* SPACING
+   In design pixels, and set again as the sizes are. */
+:root, .preview-tile {
+  --space: calc(var(--u) * var(--space-scale));
+
+  /* Page */
+  --space-side: calc(48 * var(--space));        /* left and right edges */
+  --space-top: calc(28 * var(--space));         /* above the title */
+  --space-title: calc(8 * var(--space));        /* below the title */
+  --space-surface: calc(8 * var(--space));      /* above and below the tiles */
+
+  /* Groups */
+  --space-group-name: calc(6 * var(--space));   /* a group's name to its tiles */
+  --space-column: calc(32 * var(--space));      /* groups side by side */
+  --space-group: calc(24 * var(--space));       /* groups one above another */
+
+  /* Between tiles */
+  --space-tile: calc(4 * var(--space));
+
+  /* Inside tiles */
+  --space-face-top: calc(6 * var(--space));     /* above live text */
+  --space-face-side: calc(8 * var(--space));    /* beside live text and names */
+  --space-face-small: calc(4 * var(--space));   /* all round, on Small tiles */
+  --space-name: calc(4 * var(--space));         /* below the tile's name */
+  --space-name-icon: calc(8 * var(--space));    /* the name to its small icon */
+  --space-lines: calc(8 * var(--space));        /* one event to the next */
+  --space-parts: calc(16 * var(--space));       /* a big number to its words */
+}
+
+@media (max-width: 760px) {
+  :root { --space-side: calc(20 * var(--space)); }
+}

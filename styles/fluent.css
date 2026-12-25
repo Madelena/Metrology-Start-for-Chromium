@@ -52,4 +52,4 @@
 
 /* ROUND BUTTONS
    Metrology Start insets its Fluent rail buttons the same way. */
-:root[data-tile-style="fluent"] .round { width: 36px; height: 36px; margin: 2px; }
+:root[data-tile-style="fluent"] .round { width: calc(var(--dim-button) - 4px); height: calc(var(--dim-button) - 4px); margin: 2px; }

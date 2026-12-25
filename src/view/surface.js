@@ -83,8 +83,8 @@ function shapeOf(layout) {
 // THE SURFACE RENDERER
 // Renders a layout, reusing the elements of tiles and groups it already has.
 // opts:
-// - `hold`: a map of group keys to the least { cols, rows } they keep, so a drag
-//   does not make groups slide out from under the pointer
+// - `hold`: a map of group keys to the least { cols, rows } they keep, so a
+//   drag does not make groups slide out from under the pointer
 export function renderSurface(layout, { hold } = {}) {
   shownLayout = layout;
   shape = shapeOf(layout);

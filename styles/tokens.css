@@ -1,23 +1,16 @@
 /* =============================================================================
    TOKENS
    =============================================================================
-   The numbers and colors from docs/design-spec.md that the other stylesheets
+   The colors and motion from docs/design-spec.md that the other stylesheets
    use, set by the attributes src/boot.js puts on <html>. */
 
 
 /* GRID
-   Lengths in design pixels, with the gaps from spacing.css. */
-:root {
-  /* One design pixel, larger than a CSS pixel as in Metrology Start's full
-     screen. */
-  --u: 1.25px;
-}
-
-/* Set again on a dialog's preview, which has a --u of its own. */
+   Worked out from dimensions.css, and set again on a dialog's preview, which
+   has a --u of its own. */
 :root, .preview-tile {
-  --cell: calc(48 * var(--u));
-  --pitch: calc(var(--cell) + var(--space-tile));
-  --header: calc(26 * var(--u) + var(--space-group-name));
+  --pitch: calc(var(--dim-tile) + var(--space-tile));
+  --header: calc(var(--dim-group-name) + var(--space-group-name));
 }
 
 /* Registered so that `length` in src/view/dom.js reads them in pixels. */
@@ -27,14 +20,11 @@
 @property --space-column { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --space-group { syntax: "<length>"; inherits: true; initial-value: 0px; }
 
+
+/* MOTION */
 :root {
-  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --page-slide: 250ms cubic-bezier(.1, .9, .2, 1);
   --push: 200ms cubic-bezier(.1, .9, .2, 1);
-}
-
-@media (max-height: 640px), (max-width: 760px) {
-  :root { --u: 1px; }
 }
 
 
@@ -104,11 +94,6 @@
   --control-line: rgb(255 255 255 / .25);
   --line: rgb(255 255 255 / .3);
 }
-
-
-/* CORNERS */
-:root { --radius: 0px; --radius-large: 0px; --reveal-width: 2px; }
-:root[data-tile-style="fluent"] { --radius: 4px; --radius-large: 8px; --reveal-width: 1px; }
 
 
 /* BASE ELEMENTS */

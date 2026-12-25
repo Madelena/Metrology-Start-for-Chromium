@@ -26,12 +26,12 @@ Needs Chrome, Edge or another Chromium browser, version 126 or later.
 
 There is nothing to build.
 
-## Text sizes and spacing
+## Fonts, sizes and spacing
 
-- **Text:** every size on the start page is in [styles/type.css](styles/type.css). `--text-scale` at the top changes them all at once.
-- **Spacing:** the paddings, margins and gaps are in [styles/spacing.css](styles/spacing.css). `--space-scale` at the top changes them all at once.
+- **Text:** the fonts, sizes and weights are in [styles/type.css](styles/type.css). `--text-scale` changes every size at once.
+- **Dimensions:** the sizes of tiles, icons and controls, the corners, and the paddings, margins and gaps are in [styles/dimensions.css](styles/dimensions.css). `--tile-scale` changes every tile at once, and `--space-scale` all the spacing.
 
-Both are in design pixels: 1.25 CSS pixels, or 1 in a window up to 760px wide or 640px tall. Reload the new tab page to see a change.
+Most are in design pixels: 1.25 CSS pixels, or 1 in a window up to 760px wide or 640px tall. Reload the new tab page to see a change.
 
 ## Keyboard
 

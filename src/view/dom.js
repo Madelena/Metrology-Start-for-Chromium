@@ -34,7 +34,7 @@ export const lessMotion = () => matchMedia("(prefers-reduced-motion: reduce)").m
 
 
 // DESIGN PIXEL MEASURER
-// Measures one design pixel in CSS pixels, which styles/tokens.css sets.
+// Measures one design pixel in CSS pixels, which styles/dimensions.css sets.
 export function unit() {
   return length("--u") || 1;
 }

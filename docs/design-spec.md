@@ -38,7 +38,7 @@ Acrylic (`BackdropEffectFactory`) is blur 30 and saturation 1.25 under a tint: #
 
 ## Type
 
-Segoe UI Variable, then Segoe UI, then the system font. The sizes are in `styles/type.css`: tile text and headings from `StyleText`, and the rest from Windows' [tile text styles](https://learn.microsoft.com/en-us/windows/uwp/launch-resume/create-adaptive-tiles), whose largest number is 46.
+Segoe UI Variable, then Segoe UI, then the system font. The fonts, sizes and weights are in `styles/type.css`: tile text and headings from `StyleText`, and the rest from Windows' [tile text styles](https://learn.microsoft.com/en-us/windows/uwp/launch-resume/create-adaptive-tiles), whose largest number is 46.
 
 | | Size and weight |
 | --- | --- |

@@ -1,7 +1,16 @@
 /* =============================================================================
-   TEXT SIZES
+   TYPE
    =============================================================================
-   Every text size on the start page: change them here and nowhere else. */
+   The fonts, and every text size and weight on the start page: change them here
+   and nowhere else. */
+
+
+/* FONTS
+   The first one installed is used. */
+:root {
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-symbol: "Segoe UI Symbol", var(--font);  /* the marks in menus */
+}
 
 
 /* SCALE
@@ -25,4 +34,19 @@
   --size-title: calc(24 * var(--type));         /* the time and date where narrow */
   --size-number: calc(34 * var(--type));        /* the temperature, date and time */
   --size-number-large: calc(46 * var(--type));  /* the same where there is room */
+}
+
+
+/* WEIGHTS
+   300 is light, 400 regular, 600 semibold. Each goes with the size of the same
+   name. */
+:root {
+  --weight-page-title: 300;
+  --weight-group: 400;
+  --weight-name: 400;           /* tile names */
+  --weight-caption: 400;        /* live text */
+  --weight-heading: 600;
+  --weight-heading-large: 400;
+  --weight-number: 300;         /* also the letter that stands in for an icon */
+  --weight-number-small: 600;   /* the time and temperature on Small tiles */
 }
