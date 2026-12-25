@@ -18,7 +18,7 @@ import { icon } from "./icons.js";
 import { tileIcon, tileName } from "./tile-icon.js";
 
 // Lines a headline may take on each tile size.
-const HEADLINE_ROOM = [4, 3, 3, 6];
+const HEADLINE_ROOM = [3, 3, 3, 6];
 const AUTO_SHADE = { on: ["darken"], darken: 45 };
 
 
@@ -208,7 +208,10 @@ function monthFace(tile, today, label) {
     })));
   const next = upcomingEvents(events, now, 3);
   const month = today.toLocaleDateString(undefined, { month: "long", year: "numeric" });
-  const list = next.length ? eventList(next, now)
+  // Three events only fit as one line each, with just the time they start.
+  const starts = (e) => eventTime(e.allDay || e.start < now ? e : { ...e, end: e.start }, now);
+  const list = next.length
+    ? next.map((e) => el("div", { class: "event" }, el("b", { text: e.title || t("untitledEvent") }), el("span", { class: "quiet", text: starts(e) })))
     : tile.feeds.length ? el("p", { text: t("nothingComing") }) : el("p", { text: label });
   const said = [label, ...next.map((e) => `${e.title}, ${eventTime(e, now)}`)].join(". ");
   return face(tile, "month", [el("h3", { text: month }), grid, el("div", { class: "text" }, list)], { label: said });
@@ -288,11 +291,13 @@ function placeTime(unix, offset, options) {
 function clockFaces(tile) {
   const { time, period, date, weekday, difference } = readClock(tileTarget(tile));
   const wide = tile.size >= SIZE.wide;
+  const day = wide ? date : weekday;
+  // Only Large has room for the day and the difference on lines of their own.
+  const lines = tile.size === SIZE.large ? [day, difference] : [difference && wide ? `${weekday}, ${difference}` : difference || day];
   return [face(tile, "clock", [
     el("span", { class: "big" }, time, period && tile.size !== SIZE.small && el("small", { text: period })),
-    tile.size !== SIZE.small && el("span", { class: "quiet", text: difference || (wide ? date : weekday) }),
-    wide && difference && el("span", { class: "quiet", text: date }),
-  ], { label: [time, period, wide ? date : weekday, difference].filter(Boolean).join(" ") })];
+    tile.size !== SIZE.small && lines.filter(Boolean).map((text) => el("span", { class: "quiet", text })),
+  ], { label: [time, period, day, difference].filter(Boolean).join(" ") })];
 }
 
 

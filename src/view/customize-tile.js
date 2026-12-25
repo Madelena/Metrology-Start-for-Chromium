@@ -137,15 +137,20 @@ function destinationRows(rows, tile) {
 function setSite(text) {
   const url = webUrl(text);
   if (!url) return t("badUrl");
-  const { key } = open;
-  const asked = askToRead([url]);
+  readAfter(askToRead([url]));
   alter((tile) => Object.assign(tile, { id: "url:" + url, siteName: "", siteIcon: "", siteColor: "" }));
-  asked.then(async () => {
-    // Read after OK, the details need saving by themselves.
-    await fillSite(key, open?.key === key ? PREVIEW : undefined);
-    if (open?.key === key) showPreview();
-  });
   return "";
+}
+
+
+// SITE READER
+// Reads the tile's new site once the answer to `asked` is in.
+async function readAfter(asked) {
+  const { key } = open;
+  await asked;
+  // Read after OK, the details need saving by themselves.
+  await fillSite(key, () => (open?.key === key ? PREVIEW : undefined));
+  if (open?.key === key) showPreview();
 }
 
 
@@ -154,8 +159,8 @@ function setSite(text) {
 function setFeed(text) {
   const url = webUrl(text);
   if (!url) return t("badUrl");
-  askToRead([url]);
-  alter((tile) => (tile.id = "rss:" + url), true);
+  readAfter(askToRead([url]));
+  alter((tile) => Object.assign(tile, { id: "rss:" + url, siteName: "", siteIcon: "", siteColor: "" }), true);
   return "";
 }
 

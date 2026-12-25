@@ -81,7 +81,7 @@
   /* A swipe up is for All bookmarks. */
   touch-action: pan-x;
 }
-:root[data-scroll="vertical"] #surface { overflow: hidden auto; justify-content: safe center; touch-action: pan-y; }
+:root[data-scroll="vertical"] #surface { overflow: hidden auto; touch-action: pan-y; }
 /* Padding at the scrolled end is left out of a flex row, so this stands in. */
 :root:not([data-scroll="vertical"]) #surface::after { content: ""; flex: 0 0 1px; }
 

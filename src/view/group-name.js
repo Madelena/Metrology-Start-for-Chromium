@@ -32,7 +32,10 @@ export function renameGroup(key) {
     onblur: () => finish(true, false),
     onkeydown: (event) => {
       event.stopPropagation();
-      if (event.key === "Enter" || event.key === "Escape") finish(event.key === "Enter", true);
+      if (event.key !== "Enter" && event.key !== "Escape") return;
+      // The name takes the focus back and would be pressed by the same Enter.
+      event.preventDefault();
+      finish(event.key === "Enter", true);
     },
   });
   name.hidden = true;

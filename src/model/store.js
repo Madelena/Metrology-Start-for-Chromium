@@ -9,8 +9,10 @@ import { t } from "../text.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
+// Marks what this tab saves, so it can tell its own changes from another's.
+const TAB = crypto.randomUUID();
+
 let database = null;
-let lastSaved = "";
 
 
 
@@ -24,7 +26,6 @@ let lastSaved = "";
 export async function loadLayout() {
   const { layout } = await chrome.storage.local.get("layout");
   if (!layout) return firstLayout([t("firstGroupGlance"), t("firstGroupBrowser")]);
-  lastSaved = JSON.stringify(layout);
   return readLayout(layout).layout;
 }
 
@@ -32,9 +33,7 @@ export async function loadLayout() {
 // LAYOUT SAVER
 // Saves the layout for every tab.
 export async function saveLayout(layout) {
-  const json = writeLayout(layout);
-  lastSaved = JSON.stringify(json);
-  await chrome.storage.local.set({ layout: json });
+  await chrome.storage.local.set({ layout: { ...writeLayout(layout), savedBy: TAB } });
 }
 
 
@@ -43,10 +42,7 @@ export async function saveLayout(layout) {
 export function watchLayout(changed) {
   chrome.storage.onChanged.addListener((changes, area) => {
     const layout = changes.layout?.newValue;
-    // This tab's own saves come back here too.
-    if (area !== "local" || !layout || JSON.stringify(layout) === lastSaved) return;
-    lastSaved = JSON.stringify(layout);
-    changed(readLayout(layout).layout);
+    if (area === "local" && layout && layout.savedBy !== TAB) changed(readLayout(layout).layout);
   });
 }
 

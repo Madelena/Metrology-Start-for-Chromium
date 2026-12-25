@@ -9,7 +9,7 @@ export default defineConfig({
   testDir: "tests/e2e",
   timeout: 30000,
   fullyParallel: true,
-  workers: 4,
+  workers: 6,
   reporter: "line",
   use: { trace: "retain-on-failure" },
 });

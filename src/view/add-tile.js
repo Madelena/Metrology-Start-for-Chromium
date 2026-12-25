@@ -7,7 +7,7 @@ import { FEATURES, askForFeature, askToRead, canRead } from "../live/permissions
 import { refreshKind } from "../live/scheduler.js";
 import { readSite } from "../live/site.js";
 import { addTile, findTile } from "../model/edit.js";
-import { newTile, SIZE } from "../model/layout.js";
+import { newTile, SIZE, tileKind, tileTarget } from "../model/layout.js";
 import { webUrl } from "../model/links.js";
 import { edit, getLayout } from "../state.js";
 import { t } from "../text.js";
@@ -31,19 +31,20 @@ function pin(id, options, group) {
 
 
 // SITE FILLER
-// Fills in a website tile's name, icon, color and feed once its page has been
-// read, unless the tile has gone or changed by then.
-export async function fillSite(key, options) {
+// Fills in a website or RSS tile's name, icon and color, and a website's feed,
+// once the site has been read, unless the tile has gone or changed by then.
+export async function fillSite(key, options = () => undefined) {
   const { tile } = findTile(getLayout(), key);
   if (!tile) return;
-  const { feed, ...site } = await readSite(tile.id.slice(4));
-  const feeds = feed && await canRead(feed) ? [{ url: feed }] : [];
+  const own = tileKind(tile) === "rss";
+  const { feed, ...site } = await readSite(own ? new URL("/", tileTarget(tile)).href : tileTarget(tile));
+  const feeds = !own && feed && await canRead(feed) ? [{ url: feed }] : [];
   if (findTile(getLayout(), key).tile?.id !== tile.id) return;
   edit((layout) => {
     const { tile: found } = findTile(layout, key);
     Object.assign(found, site, { siteName: site.siteName || found.siteName });
     if (!found.feeds.length) found.feeds = newTile("clock:", { feeds }).feeds;
-  }, options);
+  }, options());
 }
 
 
@@ -86,7 +87,7 @@ export function addSiteTile(group) {
 // FEED TILE ADDER
 // Asks for a feed and adds its tile to a group.
 export function addFeedTile(group) {
-  askUrl(t("addFeedTitle"), t("feedUrl"), t("addFeedNote"), (url) => pin("rss:" + url, { size: SIZE.wide }, group));
+  askUrl(t("addFeedTitle"), t("feedUrl"), t("addFeedNote"), (url) => fillSite(pin("rss:" + url, { size: SIZE.wide }, group)));
 }
 
 

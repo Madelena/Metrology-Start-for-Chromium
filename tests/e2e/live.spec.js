@@ -1,0 +1,86 @@
+// =============================================================================
+// LIVE DATA TESTS
+// =============================================================================
+// Checks the feed parser against Metrology Start's fixtures, the live tiles, and
+// that nothing is sent anywhere it should not be.
+
+import { readdirSync, readFileSync } from "node:fs";
+import { expect, test } from "./extension.js";
+
+const fixtures = new URL("../fixtures/", import.meta.url);
+const read = (name) => readFileSync(new URL(name, fixtures), "utf8");
+
+
+// EXPECTATION READER
+// Reads a fixture's expected feed: its first block is the feed, the rest items.
+function expected(name) {
+  const [head, ...items] = read(`feed-${name}.items.txt`).replaceAll("\r", "").split(/^---$/m).map((block) =>
+    Object.fromEntries([...block.matchAll(/^(\w+): ?(.*)$/gm)].map((m) => [m[1], m[2]])));
+  return { title: head.title, site: head.site, items: items.map((item) => ({ ...item, published: parseInt(item.published) })) };
+}
+
+
+for (const name of ["rss", "rdf", "atom", "doctype"]) {
+  test(`reads the ${name} fixture as Metrology Start does`, async ({ start }) => {
+    const found = await start.evaluate(async (text) => (await import("/src/live/rss.js")).parseFeed(text), read(`feed-${name}.xml`));
+    const wanted = expected(name);
+    expect(found.title).toBe(wanted.title);
+    expect(found.site).toBe(wanted.site);
+    expect(found.items).toHaveLength(wanted.items.length);
+    found.items.forEach((item, i) => {
+      for (const key of ["title", "link", "image"]) expect(item[key]).toBe(wanted.items[i][key] ?? "");
+      // Metrology Start reads "EST" as UTC, which a browser gets right.
+      const zone = wanted.items[i].published === 1733659200 ? 5 * 3600 : 0;
+      expect(item.published).toBe(wanted.items[i].published + zone);
+      expect(item.description.slice(0, 200)).toBe((wanted.items[i].description ?? "").slice(0, 200));
+    });
+  });
+}
+
+test("refuses a feed that defines its own entities", async ({ start }) => {
+  expect(await start.evaluate(async (text) => (await import("/src/live/rss.js")).parseFeed(text), read("feed-dtd.xml"))).toBe(null);
+});
+
+test.describe("live tiles", () => {
+  test.use({ layout: { groups: [{ tiles: [
+    { id: "rss:SITE/news.xml", size: 2 }, { id: "rss:SITE/missing.xml", size: 2 },
+    { id: "calendar:", size: 3, feeds: [{ url: "ics:SITE/today.ics" }] }, { id: "weather:39.8,-89.64", place: "Springfield", size: 3, units: "celsius" },
+  ] }] } });
+
+  test("show a feed, a calendar and the weather", async ({ start, site }) => {
+    const [news, missing] = [start.locator('.tile[data-kind="rss"]').nth(0), start.locator('.tile[data-kind="rss"]').nth(1)];
+    await expect(news.locator(".headline h3")).toHaveText("Harbor bridge reopens after two years of repairs");
+    await expect(news.locator(".hit")).toHaveAttribute("href", site.url + "story/1");
+    await expect(news.locator(".pictured")).toBeVisible();
+    await expect(missing.locator(".static")).toBeVisible();
+    await expect(start.locator('.tile[data-kind="calendar"] .event')).toHaveCount(3);
+    await expect(start.locator('.tile[data-kind="calendar"] .busy').first()).toBeVisible();
+    await expect(start.locator('.tile[data-kind="weather"] .days > div')).toHaveCount(5);
+    await expect(start.locator('.tile[data-kind="weather"] .hit')).toHaveAttribute("aria-label", /Springfield, 12°, Partly cloudy/);
+  });
+
+  test("a second tab uses what the first one fetched", async ({ start, site, shared }) => {
+    await expect(start.locator(".headline h3").first()).toBeVisible();
+    const before = site.hits.filter((name) => name === "news.xml").length;
+    const other = await shared.newPage();
+    await other.goto("chrome://newtab/");
+    await expect(other.locator(".headline h3").first()).toBeVisible();
+    expect(site.hits.filter((name) => name === "news.xml")).toHaveLength(before);
+  });
+
+  test("a feed tile turns to its next headline", async ({ start }) => {
+    const title = start.locator('.tile[data-kind="rss"]').first().locator(".headline h3");
+    await expect(title.first()).toContainText("Harbor");
+    await expect(title.last()).toContainText("Museum", { timeout: 12000 });
+  });
+});
+
+test("the code names no host but Open-Meteo's", async () => {
+  const root = new URL("../../src/", import.meta.url);
+  const code = readdirSync(root, { recursive: true, withFileTypes: true }).filter((file) => file.isFile())
+    .map((file) => readFileSync(`${file.parentPath}/${file.name}`, "utf8").replace(/^\s*\/\/.*$/gm, "")).join("\n");
+  const hosts = [...code.matchAll(/https?:\/\/([\w.-]+\.[a-z]+)/g)].map((m) => m[1]);
+  // The others are never fetched: ".invalid" can't exist, open-meteo.com is a
+  // credit, and w3.org names the SVG format.
+  expect([...new Set(hosts)].sort()).toEqual(["api.open-meteo.com", "geocoding-api.open-meteo.com", "never-visited.invalid", "open-meteo.com", "www.w3.org"]);
+});

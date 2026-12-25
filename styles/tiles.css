@@ -86,7 +86,10 @@
 [data-size="large"] .face h3 { font-size: calc(18 * var(--u)); font-weight: 400; }
 .face p, .quiet { opacity: .7; }
 .face h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 3); overflow: hidden; overflow-wrap: anywhere; }
-.face .text { position: relative; height: 100%; overflow: hidden; }
+/* As one column, a line or event that does not fit whole goes on to a second
+   column out of sight, rather than being cut through. */
+.face .text { position: relative; height: 100%; overflow: hidden; columns: 1; column-fill: auto; }
+.face .event { break-inside: avoid; }
 [data-size="small"] .face { padding: calc(4 * var(--u)); }
 [data-size="small"] .face h3 { font-size: calc(9 * var(--u)); }
 
@@ -136,7 +139,8 @@
 
 /* CALENDAR */
 .big { font-size: calc(40 * var(--u)); font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
-.date { display: flex; flex-direction: column; justify-content: center; gap: calc(4 * var(--u)); }
+.date { display: flex; flex-direction: column; justify-content: center; }
+[data-size="medium"] .date .big { font-size: calc(32 * var(--u)); }
 .date .weekday, .date .month { display: block; }
 .date .month { opacity: .7; }
 [data-size="wide"] .date { flex-direction: row; align-items: center; justify-content: flex-start; gap: calc(16 * var(--u)); padding-bottom: calc(24 * var(--u)); padding-left: calc(16 * var(--u)); }
@@ -147,7 +151,6 @@
 .event + .event { margin-top: calc(8 * var(--u)); }
 .event p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-size="large"] .event h3 { font-size: calc(14 * var(--u)); font-weight: 600; }
-.month { }
 .month-grid { display: grid; grid-template-columns: repeat(7, 1fr); margin: calc(2 * var(--u)) 0 calc(6 * var(--u)); font-size: calc(11 * var(--u)); text-align: center; font-variant-numeric: tabular-nums; }
 .month-grid > * { position: relative; height: calc(16 * var(--u)); line-height: calc(16 * var(--u)); font-weight: 400; }
 .month-grid b { opacity: .6; }
@@ -156,16 +159,16 @@
 .face.month { display: flex; flex-direction: column; }
 .face.month > h3 { font-size: calc(14 * var(--u)); flex: none; }
 .face.month .text { flex: 1; min-height: 0; }
-.face.month .event h3 { font-size: calc(12 * var(--u)); }
-.face.month .event p { font-size: calc(11 * var(--u)); }
-.face.month .event + .event { margin-top: calc(2 * var(--u)); }
+.face.month .event { display: flex; gap: calc(8 * var(--u)); margin: 0; font-size: calc(11 * var(--u)); line-height: calc(15 * var(--u)); white-space: nowrap; }
+.face.month .event b { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 
 
 /* WEATHER AND CLOCK */
 .clock { display: flex; flex-direction: column; justify-content: center; gap: calc(4 * var(--u)); }
 .clock small { margin-left: .2em; font-size: .4em; font-weight: 400; }
 .clock .big { font-size: calc(32 * var(--u)); white-space: nowrap; }
-:is([data-size="wide"], [data-size="large"]) .clock .big { font-size: calc(52 * var(--u)); }
+[data-size="wide"] .clock .big { font-size: calc(44 * var(--u)); }
+[data-size="large"] .clock .big { font-size: calc(56 * var(--u)); }
 [data-size="small"] .clock .big { font-size: calc(15 * var(--u)); font-weight: 600; }
 .weather { display: flex; flex-direction: column; gap: calc(4 * var(--u)); }
 .weather .icon { width: 1.4em; height: 1.4em; stroke-width: 1.3; }
