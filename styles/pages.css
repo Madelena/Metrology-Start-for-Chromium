@@ -29,7 +29,11 @@
 .tone4 { color: color-mix(in srgb, var(--accent) var(--tone4), var(--tone)); }
 .tone5 { color: color-mix(in srgb, var(--accent) var(--tone5), var(--tone)); }
 .layer .fill { fill: currentColor; }
-.layer .line { fill: none; stroke: currentColor; }
+.layer .line { fill: none; stroke: currentColor; stroke-linecap: round; }
+.layer stop { stop-color: currentColor; }
+/* Mountains darken as they near, so in the dark theme their tones run the other
+   way. */
+:root:not([data-theme="light"]) .ridges { --tone1: 50%; --tone2: 40%; --tone3: 30%; --tone4: 19%; --tone5: 9%; }
 body { timeline-scope: --tiles; }
 #surface { scroll-timeline: --tiles inline; }
 :root[data-scroll="vertical"] #surface { scroll-timeline-axis: block; }

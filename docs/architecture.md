@@ -40,7 +40,7 @@ A group whose `source` is a live key, such as `topsites:` or `bookmarks:12`, fil
 
 ## Wallpapers
 
-`src/view/wallpapers.js` draws each one as three SVG layers in five tones of the accent color, so there are no picture files. `styles/pages.css` moves the layers with a scroll timeline, which needs no script. In the layout, `backgroundPicture` is `wallpaper:NAME`, `bing:`, or a picture's address.
+`src/view/drawings.js` works out the shapes of each one, the same every time, and `src/view/wallpapers.js` draws them as three SVG layers in five tones of the accent color, with grain and worn ink as masks. There are no picture files. `styles/pages.css` moves the layers with a scroll timeline, which needs no script. In the layout, `backgroundPicture` is `wallpaper:NAME`, `bing:`, or a picture's address.
 
 ## Placement
 

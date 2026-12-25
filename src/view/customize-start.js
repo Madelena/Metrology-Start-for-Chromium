@@ -20,6 +20,8 @@ import { drawWallpaper } from "./wallpapers.js";
 
 const MAX_BACKGROUND = 20 * 1024 * 1024;
 
+const smallCopies = new Map();
+
 
 // THE START CUSTOMIZER
 // Opens the dialog.
@@ -143,7 +145,7 @@ function pictureRows(rows, layout, set) {
       WALLPAPERS.map((name) => el("button", {
         type: "button", class: "wallpaper-choice", value: name, title: t("wallpaper_" + name), "aria-label": t("wallpaper_" + name),
         "aria-pressed": String(address === "wallpaper:" + name), onclick: () => choose("wallpaper:" + name),
-      }, drawWallpaper(name)))) });
+      }, smallCopy(name)))) });
   } else if (from === "bing") {
     const allow = button(t("allowAccess"), chooseBing);
     canRead(BING_KEY.slice(5)).then((can) => (allow.hidden = can));
@@ -153,6 +155,15 @@ function pictureRows(rows, layout, set) {
       button(t("choosePicture"), chooseFile), address && button(t("remove"), () => choose("")),
     ] });
   }
+}
+
+
+// SMALL COPY MAKER
+// Makes a wallpaper's small copy once, as the dialog fills again with every
+// change.
+function smallCopy(name) {
+  if (!smallCopies.has(name)) smallCopies.set(name, drawWallpaper(name));
+  return smallCopies.get(name);
 }
 
 
