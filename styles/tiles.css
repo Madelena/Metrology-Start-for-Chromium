@@ -8,14 +8,14 @@
 /* GROUPS */
 .group-column { display: flex; flex-direction: column; gap: var(--space-group); flex: none; }
 .group { flex: none; }
-.group-header { position: relative; display: flex; align-items: center; height: var(--header); padding-bottom: var(--space-group-name); }
+/* Contained, so a long name does not make its group wider than its tiles. */
+.group-header { contain: inline-size; position: relative; display: flex; align-items: center; height: var(--header); padding-bottom: var(--space-group-name); }
 /* The right margin is the grip's room. */
 .group-title { display: flex; align-items: center; gap: 4px; min-width: 0; height: 100%; margin-right: 28px; }
 /* Names stay under the title while any of their group is in view. */
 :root:not([data-scroll="vertical"]) .group-title { position: sticky; left: 0; }
 .group-name, .group-header input {
   min-width: 40px;
-  max-width: 100%;
   height: 100%;
   margin-left: -6px;
   padding: 0 6px;
@@ -226,7 +226,7 @@
 
 /* AUTOMATIC GROUPS */
 .group-header .mark { display: grid; flex: none; opacity: .7; }
-.group-header .mark .icon { width: var(--dim-group-icon); height: var(--dim-group-icon); }
+.group-header .mark :is(.icon, .symbol) { width: var(--dim-group-icon); height: var(--dim-group-icon); font-size: var(--dim-group-icon); }
 .group-header .mark:not([hidden]) ~ :is(.group-name, input) { margin-left: 0; }
 .notice { display: grid; place-items: center; padding: calc(8 * var(--u)); text-align: center; }
 .tile[data-kind="notice"] .plate { opacity: .75; }

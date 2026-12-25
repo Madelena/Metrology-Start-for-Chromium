@@ -13,6 +13,7 @@ import { tileKind, tileTarget } from "../model/layout.js";
 import { pictureUrl, readLive } from "../model/store.js";
 import { t } from "../text.js";
 import { el } from "./dom.js";
+import { glyph } from "./glyphs.js";
 import { icon } from "./icons.js";
 import { iconLook } from "./look.js";
 
@@ -55,8 +56,12 @@ export function groupName({ name, source }) {
 
 
 // GROUP ICON FINDER
-// Finds the name of the icon for what fills a group, "" when nothing does.
-export const groupIcon = ({ source }) => GROUP_ICONS[source.split(":", 1)[0]] ?? "";
+// Finds the icon for what fills a group, a drawn one where there are no glyphs,
+// or null when nothing fills it.
+export function groupIcon({ source }) {
+  const kind = source.split(":", 1)[0];
+  return GROUP_ICONS[kind] ? glyph(kind) ?? icon(GROUP_ICONS[kind]) : null;
+}
 
 
 // THE TILE ICON MAKER

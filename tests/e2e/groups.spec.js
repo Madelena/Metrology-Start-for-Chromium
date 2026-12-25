@@ -89,9 +89,21 @@ test("a group can be made automatic, and ordinary again", async ({ start }) => {
   await expect.poll(async () => (await savedLayout(start)).groups[0].tiles.map((tile) => tile.id)).toEqual(["clock:", "url:https://alpha.test/"]);
 });
 
+test("a group's name is cut short only when its group has no room", async ({ start }) => {
+  const cut = () => start.locator(".group-name").evaluateAll((names) => names.map((name) => name.scrollWidth > name.clientWidth));
+  await expect.poll(cut).toEqual([false, false]);
+  await start.locator(".group-name").first().click();
+  await start.getByRole("textbox", { name: "Group name" }).fill("A name much too long for a group this narrow, whatever the size of its text");
+  await start.keyboard.press("Enter");
+  await expect.poll(cut).toEqual([true, false]);
+  const [name, tiles] = await Promise.all([".group-name", ".group-tiles"].map((part) => start.locator(part).first().boundingBox()));
+  expect(name.x + name.width).toBeLessThan(tiles.x + tiles.width);
+});
+
 test("a group's icon stays to the left of its name as both leave", async ({ start }) => {
   await start.setViewportSize({ width: 280, height: 700 });
   const title = group(start).locator(".group-title");
+  await expect(title.locator(process.platform === "win32" ? ".mark .symbol" : ".mark .icon")).toHaveCount(1);
   for (const share of [0, 0.8, 1]) {
     await start.locator("#surface").evaluate((node, part) => (node.scrollLeft = part * (node.scrollWidth - node.clientWidth)), share);
     const [mark, name] = [await title.locator(".mark").boundingBox(), await title.locator(".group-name").boundingBox()];

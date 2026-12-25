@@ -172,8 +172,8 @@ function renderGroup(group, layout, least = {}) {
   view.name.textContent = name || t("nameGroup");
   view.name.classList.toggle("unnamed", !name);
   view.mark.hidden = !sign;
-  view.mark.title = sign && t("automaticGroup");
-  view.mark.replaceChildren(...(sign ? [icon(sign)] : []));
+  view.mark.title = sign ? t("automaticGroup") : "";
+  view.mark.replaceChildren(...(sign ? [sign] : []));
 
   const packed = layout.scroll === "vertical" ? null : packColumns(group.tiles, rowsShown());
   const spots = packed?.spots ?? group.tiles;

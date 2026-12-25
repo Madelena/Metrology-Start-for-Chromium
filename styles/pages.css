@@ -215,9 +215,8 @@ body { timeline-scope: --tiles; }
   text-align: start;
   cursor: default;
 }
-/* As text, so the font decides how glyphs and marks look. */
-.menu :is(.symbol, .mark) { display: grid; justify-content: center; flex: none; width: 16px; font: 16px/1 var(--font-symbol); }
-.menu .mark { margin-left: auto; font-size: 12px; }
+.menu .mark { margin-left: auto; }
+.menu .mark .symbol { font-size: 12px; }
 .menu button:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--hover); }
 .menu button:focus-visible { outline-offset: -2px; }
 .menu button:disabled { opacity: .4; }
