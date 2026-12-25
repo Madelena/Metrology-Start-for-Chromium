@@ -139,3 +139,15 @@ test.describe("the icons of a group that fills itself", () => {
     await expect(start.getByRole("button", { name: "Allowed" })).toBeDisabled();
   });
 });
+
+test.describe("a group of pinned websites", () => {
+  test.use({ layout: { groups: [{ name: "Home", tiles: [{ id: "url:SITE/", size: 1 }] }] } });
+
+  test("can read sharper icons as well", async ({ start }) => {
+    await expect(start.locator(".tile .tile-icon img").first()).toHaveAttribute("src", /^blob:/);
+    await start.locator(".group-name").click({ button: "right" });
+    await start.getByRole("menuitem", { name: "Customize..." }).click();
+    await expect(start.locator("dialog")).toContainText("Sharper icons");
+    await expect(start.locator("dialog")).not.toContainText("Tile size");
+  });
+});

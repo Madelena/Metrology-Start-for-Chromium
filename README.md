@@ -52,7 +52,7 @@ A new tab puts the keyboard in the address bar, and an extension can't change th
 Nothing is collected, and a new install makes no network requests. After that it only contacts:
 
 - **Sites you add,** for their name, icon, feeds and calendars. The browser asks you first. Requests carry no cookies.
-- **Sites in a group that fills itself,** for their icons, if you select **Allow access** in Customize group.
+- **Sites in a group,** for sharper icons, if you select **Allow access** in Customize group.
 - **Wherever a feed keeps its pictures,** while a tile shows them.
 - **[Open-Meteo](https://open-meteo.com/),** if you choose a place for a weather tile. The position sent is rounded to about 1 km.
 - **[Bing](https://www.bing.com/),** if you choose Bing daily wallpaper. The browser asks you first. The request carries your browser's language, and no cookies.

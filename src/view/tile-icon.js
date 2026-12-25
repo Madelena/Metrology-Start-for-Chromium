@@ -70,8 +70,7 @@ export function tileIcon(tile, look = iconLook(tile)) {
     box.append(icon(DRAWN[kind]));
   } else {
     iconSource(tile).then(async (src) => {
-      const drawn = src && await iconClass(src, look);
-      const shown = src.includes("/_favicon/") ? `${drawn} stored` : drawn;
+      const shown = src && await iconClass(src, look);
       const letter = () => el("span", { class: "letter", text: [...tileName(tile)][0]?.toUpperCase() ?? "" });
       box.replaceChildren(src
         ? el("img", { src, alt: "", draggable: false, class: shown, onerror: () => box.replaceChildren(letter()) })

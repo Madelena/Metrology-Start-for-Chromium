@@ -29,3 +29,20 @@ test.describe("a feed", () => {
     expect(site.hits).toEqual([]);
   });
 });
+
+test.describe("a website tile", () => {
+  test.use({ layout: { groups: [{ name: "Home", tiles: [{ id: "url:SITE/", size: 1 }] }] } });
+
+  test("shows the browser's small icon as large as any other", async ({ start, shared, site }) => {
+    const visit = await shared.newPage();
+    await visit.goto(site.url);
+    const picture = start.locator('.tile-icon img[src*="/_favicon/"]').first();
+    await expect(async () => {
+      await start.reload();
+      await expect(picture).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    const [shown, space] = await picture.evaluate((node) => [node.clientWidth, node.parentElement.clientWidth]);
+    expect(shown).toBe(space);
+    expect(shown).toBeGreaterThan(32);
+  });
+});

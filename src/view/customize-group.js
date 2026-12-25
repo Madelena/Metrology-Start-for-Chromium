@@ -62,17 +62,23 @@ function fillRows(rows, group, alter, again) {
       refreshKind(value);
       again();
     }) });
-  if (!kind) return;
-  if (kind === "bookmarks") folderRow(rows, group, alter);
+  if (kind) fillingRows(rows, group, alter);
+  iconRow(rows, group, again);
+  if (kind && group.hidden.length) {
+    rows.row({ label: t("removedTiles"), note: count("tilesRemoved", group.hidden.length),
+      control: button(t("showAgain"), () => alter((found) => (found.hidden = []), true)) });
+  }
+}
+
+
+// FILLING ROW ADDER
+// Adds the options for the tiles that fill an automatic group.
+function fillingRows(rows, group, alter) {
+  if (group.source.startsWith("bookmarks:")) folderRow(rows, group, alter);
   rows.row({ label: t("mostTiles"), control: dropdown(
     TILE_COUNTS.map((n) => [n, n]), group.count, (n) => alter((found) => (found.count = Number(n)))) });
   rows.row({ label: t("tileSize"), control: dropdown(
     SIZE_NAMES.map((name, size) => [size, t("size_" + name)]), group.size, (size) => alter((found) => (found.size = Number(size)))) });
-  iconRow(rows, group, again);
-  if (group.hidden.length) {
-    rows.row({ label: t("removedTiles"), note: count("tilesRemoved", group.hidden.length),
-      control: button(t("showAgain"), () => alter((found) => (found.hidden = []), true)) });
-  }
 }
 
 

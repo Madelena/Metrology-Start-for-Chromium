@@ -10,7 +10,7 @@ The tests run with permissions already given, as they can't press the browser's 
 - [ ] Add an RSS feed tile. Deny shows "Select to allow access", and selecting it asks again
 - [ ] Select the notice in each of Most visited, Bookmarks and Recently closed. Each asks once and then fills
 - [ ] Choose Bing daily wallpaper. The browser asks for bing.com, and Deny keeps an Allow access button in the dialog
-- [ ] In Customize group for Most visited, select Allow access beside Sharper icons. The icons turn sharp
+- [ ] In Customize group, for Most visited and for a group of pinned websites, select Allow access beside Sharper icons. The icons turn sharp
 - [ ] Open All bookmarks before allowing it, and allow it from there
 - [ ] Select Update next to Update website colors. There is one prompt for all the sites, and Deny keeps the colors there are
 - [ ] Import a backup with feeds. There is one prompt for all of them

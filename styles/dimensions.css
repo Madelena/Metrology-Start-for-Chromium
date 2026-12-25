@@ -38,7 +38,6 @@
   --dim-icon: calc(40 * var(--dim));            /* Medium and Wide tiles */
   --dim-icon-large: calc(72 * var(--dim));      /* Large tiles, and a launch */
   --dim-icon-name: calc(16 * var(--dim));       /* beside the name on live tiles */
-  --dim-icon-stored: 32px;                      /* the most for a browser's icon */
 
   /* Groups */
   --dim-group-name: calc(26 * var(--u));        /* the row with a group's name */
