@@ -151,7 +151,8 @@ test.describe("the list", () => {
     });
   }
 
-  test("a folder's name scrolls away with its bookmarks", async ({ start }) => {
+  for (const reducedMotion of ["no-preference", "reduce"]) test(`a folder's name stays at the top, and no bookmark shows behind it: motion ${reducedMotion}`, async ({ start }) => {
+    await start.emulateMedia({ reducedMotion });
     await fill(start);
     await start.evaluate(async () => {
       const [{ id }] = await chrome.bookmarks.search({ title: "Reading" });
@@ -159,12 +160,25 @@ test.describe("the list", () => {
     });
     await start.locator("#to-bookmarks").click();
     await expect(start.locator(".bookmark")).toHaveCount(93);
-    await start.locator("#bookmarks-list").evaluate((list) => (list.scrollTop = 60));
-    const overlaps = await start.locator("#bookmarks-list").evaluate((list) => {
-      const { bottom } = list.querySelector("h2").getBoundingClientRect();
-      return bottom > list.querySelector(".bookmark").getBoundingClientRect().top;
-    });
-    expect(overlaps).toBe(false);
+    const heading = start.locator("#bookmarks-list h2").first();
+    await expect(start.locator(".bookmark-grid").first()).toHaveCSS("clip-path", "none");
+    // The list is too short to scroll until its folders are laid out.
+    await expect.poll(() => start.locator("#bookmarks-list").evaluate((list) => (list.scrollTop = 430) && list.scrollTop)).toBe(430);
+    expect(await heading.evaluate((node) => node.getBoundingClientRect().top - node.closest("#bookmarks-list").getBoundingClientRect().top)).toBe(0);
+    // How far the bookmarks are cut off, less how far they go past the heading,
+    // where 3 pixels are left for the focus ring.
+    await expect.poll(() => heading.evaluate((node) => {
+      const grid = node.parentElement.querySelector(".bookmark-grid"), box = grid.getBoundingClientRect();
+      const [, share] = getComputedStyle(grid).clipPath.match(/inset\(([\d.]+)%/) ?? [];
+      return Math.round((box.height * share) / 100 - (node.getBoundingClientRect().bottom - box.top));
+    })).toBe(-3);
+
+    // The keyboard never leaves the focus behind the heading.
+    await start.locator(".bookmark").last().focus();
+    for (let i = 0; i < 20; i++) await start.keyboard.press("ArrowUp");
+    const clear = await start.locator(".bookmark:focus").evaluate((node) =>
+      node.getBoundingClientRect().top >= node.closest("section").querySelector("h2").getBoundingClientRect().bottom);
+    expect(clear).toBe(true);
   });
 
   test("hides a folder, and shows it again", async ({ start }) => {

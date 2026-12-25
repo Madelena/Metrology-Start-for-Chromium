@@ -236,6 +236,7 @@ body { timeline-scope: --tiles; }
   #filter { flex: 1; }
 }
 #bookmarks-list {
+  --heading: 36px;
   overflow-y: auto;
   overscroll-behavior: none;
   padding: 0 var(--space-side) 48px;
@@ -243,6 +244,7 @@ body { timeline-scope: --tiles; }
   scrollbar-color: var(--line) transparent;
 }
 #bookmarks-list section { content-visibility: auto; contain-intrinsic-height: auto 200px; padding-bottom: 20px; }
+#bookmarks-list h2 { position: sticky; top: 0; z-index: 1; height: var(--heading); }
 .section-name {
   display: flex;
   align-items: baseline;
@@ -260,12 +262,23 @@ body { timeline-scope: --tiles; }
 .section-name:hover { background: var(--hover); }
 #hidden-folders { display: block; margin: 8px 10px 0; }
 .bookmark-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 12px; }
+/* The heading is see-through, so bookmarks are cut off where they reach it, less
+   3px that leave room for the focus ring of the first row. */
+#bookmarks-list .bookmark-grid {
+  animation: pass-under linear forwards;
+  /* Follows the scrolling, so the rule for reduced motion must not end it. */
+  animation-duration: auto !important;
+  animation-timeline: view(block calc(var(--heading) - 3px) 0px);
+  animation-range: exit-crossing;
+}
+@keyframes pass-under { from { clip-path: inset(0 -8px -8px); } to { clip-path: inset(100% -8px -8px); } }
 .bookmark {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
   height: 40px;
+  scroll-margin-top: var(--heading);
   padding: 0 10px;
   border-radius: var(--radius);
   text-decoration: none;
