@@ -10,7 +10,8 @@ export default defineConfig({
   testDir: "tests/e2e",
   timeout: 30000,
   fullyParallel: true,
-  workers: 6,
+  // More at once stall a desktop computer long enough to upset timed tests.
+  workers: 4,
   reporter: "line",
   use: { screenshot: "only-on-failure" },
 });

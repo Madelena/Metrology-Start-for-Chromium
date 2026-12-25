@@ -12,7 +12,7 @@ A Manifest V3 new tab page: plain ES modules and CSS, no framework, no runtime d
 ## Commands
 
 - `npm test`: unit tests, about 1 second
-- `npm run test:e2e`: browser tests, under a minute. Run `npx playwright install chromium` once first
+- `npm run test:e2e`: browser tests, about a minute. Run `npx playwright install chromium` once first
 
 ## Rules
 

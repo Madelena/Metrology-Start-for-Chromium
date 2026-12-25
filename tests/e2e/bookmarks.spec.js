@@ -10,10 +10,12 @@ const MANY = sites(Array.from({ length: 6 }, (_, g) => ["a", "b", "c", "d", "e",
 
 
 // WHEEL SCROLLER
-// Turns the wheel a number of notches in one gesture.
-async function wheel(page, notches, amount = 100) {
-  for (let i = 0; i < notches; i++) await page.mouse.wheel(0, amount);
-}
+// Turns the wheel a number of notches in one gesture, all from inside the page,
+// as a pause between them on a busy computer would split the gesture.
+const wheel = (page, notches, amount = 100) => page.evaluate(([notches, amount]) => {
+  const target = document.elementFromPoint(600, 400);
+  for (let i = 0; i < notches; i++) target.dispatchEvent(new WheelEvent("wheel", { deltaY: amount, bubbles: true, cancelable: true }));
+}, [notches, amount]);
 
 
 // OPEN CHECKER
@@ -36,7 +38,6 @@ test.describe("the pull, when the tiles all fit", () => {
   test.use({ layout: FEW });
 
   test("goes on past the threshold and comes back", async ({ start }) => {
-    await start.mouse.move(600, 400);
     await wheel(start, 1);
     await start.waitForTimeout(500);
     expect(await open(start)).toBe(false);
@@ -61,7 +62,6 @@ test.describe("the pull, when the tiles do not fit", () => {
   test.use({ layout: MANY });
 
   test("one long scroll stops at the end, and the next one pulls", async ({ start }) => {
-    await start.mouse.move(600, 400);
     await wheel(start, 40);
     await expect.poll(() => start.evaluate(() => {
       const node = document.getElementById("surface");
@@ -79,7 +79,6 @@ test.describe("with less motion", () => {
 
   test("nothing moves until the page changes", async ({ start }) => {
     await start.emulateMedia({ reducedMotion: "reduce" });
-    await start.mouse.move(600, 400);
     await wheel(start, 1);
     expect(await start.evaluate(() => document.getElementById("pages").classList.contains("pulling"))).toBe(false);
     await wheel(start, 3);

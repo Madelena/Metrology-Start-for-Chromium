@@ -23,7 +23,8 @@ let pages = null, surface = null, list = null;
 let page = "start";
 let pulled = 0;
 let springTimer = 0;
-let gesture = { last: 0, pulls: false, spent: false };
+// Starting at 0 would ignore a scroll made as soon as the tab opens.
+let gesture = { last: -Infinity, pulls: false, spent: false };
 let panTarget = 0, panned = 0;
 
 
