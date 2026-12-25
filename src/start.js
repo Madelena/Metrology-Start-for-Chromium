@@ -49,8 +49,9 @@ function buildPage() {
   });
   more.setAttribute("aria-haspopup", "menu");
   document.getElementById("top-bar").append(el("h1", { class: "page-title", id: "page-title" }), searchBox(), more);
-  document.getElementById("bottom-bar").append(roundButton("down", t("allBookmarks"), () => showPage("bookmarks"), "to-bookmarks"),
-    el("a", { id: "credit", rel: "noreferrer" }));
+  const down = roundButton("down", t("allBookmarks"), () => showPage("bookmarks"), "to-bookmarks");
+  down.append(el("span", { text: t("allBookmarks") }));
+  document.getElementById("bottom-bar").append(down, el("a", { id: "credit", rel: "noreferrer" }));
   mountBookmarks(document.getElementById("bookmarks-page"));
 }
 

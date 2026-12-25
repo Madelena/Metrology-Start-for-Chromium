@@ -105,6 +105,52 @@ test.describe("the list", () => {
     await expect(start.locator(".bookmark").last()).toBeFocused();
   });
 
+  test("typing filters the list, and Escape closes the filter first", async ({ start }) => {
+    await fill(start);
+    await start.locator("#to-bookmarks").click();
+    await expect(start.locator(".bookmark")).toHaveCount(3);
+    const filter = start.getByRole("searchbox", { name: "Filter bookmarks" });
+    await expect(filter).toBeHidden();
+    await start.keyboard.type("app");
+    await expect(filter).toHaveValue("app");
+    await expect(start.locator(".bookmark")).toHaveText(["apple pie"]);
+    await start.keyboard.press("ArrowDown");
+    await expect(start.locator(".bookmark")).toBeFocused();
+    await start.keyboard.type("x");
+    await expect(start.getByText("No bookmarks match \u201cappx\u201d")).toBeVisible();
+    await start.keyboard.press("Escape");
+    await expect(filter).toBeHidden();
+    await expect(start.locator(".bookmark")).toHaveCount(3);
+    expect(await open(start)).toBe(true);
+    await start.keyboard.press("Escape");
+    expect(await open(start)).toBe(false);
+  });
+
+  test("Enter in the filter opens the first match", async ({ start }) => {
+    await fill(start);
+    await start.locator("#to-bookmarks").click();
+    await expect(start.locator(".bookmark")).toHaveCount(3);
+    await start.evaluate(() => (chrome.tabs.update = (_, { url }) => (document.title = url)));
+    await start.keyboard.type("answers");
+    await start.keyboard.press("Enter");
+    await expect(start).toHaveTitle("https://42-answers.test/");
+  });
+
+  for (const searchPosition of ["left", "center", "right"]) {
+    test.describe(`with the search box ${searchPosition}`, () => {
+      test.use({ layout: { searchPosition, groups: [{ tiles: [{ id: "clock:" }] }] } });
+
+      test("the title shows, and the view switch is at the right", async ({ start }) => {
+        await fill(start);
+        await start.getByRole("button", { name: "All bookmarks" }).click();
+        await expect(start.getByRole("heading", { name: "All bookmarks" })).toBeVisible();
+        const space = () => start.locator(".segmented").evaluate((node) =>
+          node.closest("header").clientWidth - parseFloat(getComputedStyle(node.closest("header")).paddingRight) - node.getBoundingClientRect().right);
+        await expect.poll(space).toBeLessThan(1);
+      });
+    });
+  }
+
   test("pins, edits and deletes a bookmark", async ({ start }) => {
     await fill(start);
     await start.locator("#to-bookmarks").click();

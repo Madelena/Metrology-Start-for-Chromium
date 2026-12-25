@@ -13,6 +13,7 @@ Terms shared with Metrology Start keep its meaning. Add a term here before using
 | Cell | One 48px square of the grid |
 | Drop slot | The outline showing where a dragged tile will land |
 | Face | One screenful of a tile. The static face has the icon; live faces have content |
+| Filter | The text box in All bookmarks that typing opens |
 | Flip | Moving a tile to its next face |
 | Group | Named tiles that move together |
 | Group column | A vertical stack of groups, used when Scroll direction is Vertical |

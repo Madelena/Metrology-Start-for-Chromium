@@ -92,9 +92,9 @@ body { timeline-scope: --tiles; }
   line-height: 1.2;
 }
 :root[data-search="center"] #top-bar { display: grid; grid-template-columns: 1fr auto 1fr; }
-:root[data-search="center"] .page-title { overflow: hidden; margin: 0; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-search="center"] #page-title { overflow: hidden; margin: 0; text-overflow: ellipsis; white-space: nowrap; }
 :root[data-search="center"] #top-bar .round { justify-self: end; }
-:root[data-search="left"] .page-title { display: none; }
+:root[data-search="left"] #page-title { display: none; }
 :root[data-search="left"] #search { margin-right: auto; }
 .round {
   display: grid;
@@ -110,6 +110,8 @@ body { timeline-scope: --tiles; }
 .round .icon { width: var(--dim-button-icon); height: var(--dim-button-icon); }
 .round:hover { background: var(--hover); }
 .round:active { background: var(--pressed); }
+/* The arrow to All bookmarks, with its label. */
+#to-bookmarks { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 12px 0 10px; }
 #bottom-bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 4px calc(var(--space-side) - 10px) 16px; }
 #credit { overflow: hidden; padding: 4px 10px; color: var(--quiet); font-size: 12px; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 #credit[href]:hover { color: var(--text); text-decoration: underline; }
@@ -141,9 +143,9 @@ body { timeline-scope: --tiles; }
 
 /* SEARCH BOX */
 #search { position: relative; width: min(var(--dim-search), 40vw); }
-#search .field { position: relative; display: block; }
-#search .field .icon { position: absolute; left: 10px; top: calc(50% - 8px); width: 16px; height: 16px; opacity: .7; }
-#search input {
+.field { position: relative; display: block; }
+.field .icon { position: absolute; left: 10px; top: calc(50% - 8px); width: 16px; height: 16px; opacity: .7; }
+.field input {
   width: 100%;
   height: var(--dim-search-height);
   padding: 0 12px 0 34px;
@@ -151,7 +153,7 @@ body { timeline-scope: --tiles; }
   border-radius: var(--radius);
   background: var(--control);
 }
-#search input::placeholder { color: var(--quiet); opacity: 1; }
+.field input::placeholder { color: var(--quiet); opacity: 1; }
 #results {
   position: absolute;
   z-index: 20;
@@ -206,9 +208,18 @@ body { timeline-scope: --tiles; }
 .menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
 
 
-/* ALL BOOKMARKS */
-#bookmarks-page { display: grid; grid-template-rows: auto 1fr; }
+/* ALL BOOKMARKS
+   The start page's own title rules leave this one's heading alone, which keeps
+   the view switch at the right. */
+#bookmarks-page { display: grid; grid-template: auto 1fr / minmax(0, 1fr); }
 #bookmarks-page header { display: flex; align-items: center; gap: 12px; padding: var(--space-top) var(--space-side) 12px; }
+#bookmarks-page .page-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#filter { flex: none; width: min(var(--dim-search), 40vw); }
+@media (max-width: 760px) {
+  /* The filter takes the title's place. */
+  #bookmarks-page header:has(#filter:not([hidden])) .page-title { display: none; }
+  #filter { flex: 1; }
+}
 #bookmarks-list {
   overflow-y: auto;
   overscroll-behavior: none;
@@ -220,7 +231,7 @@ body { timeline-scope: --tiles; }
 #bookmarks-list h2 { position: sticky; top: 0; z-index: 1; }
 .section-name {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 8px;
   padding: 6px 10px;
   border: 0;
@@ -247,9 +258,10 @@ body { timeline-scope: --tiles; }
 }
 .bookmark img { width: 20px; height: 20px; flex: none; }
 .bookmark span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bookmark:hover { background: var(--hover); }
+/* The first match is the one that Enter opens. */
+.bookmark:hover, .filtered section:first-child .bookmark:first-child { background: var(--hover); }
 .bookmark:active { background: var(--pressed); }
-.segmented { display: flex; border: 1px solid var(--control-line); border-radius: var(--radius); overflow: hidden; }
+.segmented { display: flex; flex: none; border: 1px solid var(--control-line); border-radius: var(--radius); overflow: hidden; }
 .segmented button { min-height: 34px; padding: 0 14px; border: 0; background: var(--control); cursor: default; }
 .segmented button[aria-pressed="true"] { background: var(--accent-dark1); color: #fff; }
 .segmented button:focus-visible { outline-offset: -3px; }

@@ -4,7 +4,7 @@
 // Pans the tiles, and moves between them and All bookmarks, by the buttons or
 // by pulling past the end of the tiles.
 
-import { renderBookmarks } from "./bookmarks-page.js";
+import { closeFilter, renderBookmarks } from "./bookmarks-page.js";
 import { lessMotion } from "./dom.js";
 import { isDragging } from "./drag.js";
 import { currentTile, focusTile } from "./surface.js";
@@ -53,7 +53,10 @@ export function showPage(name) {
   if (name === page) return;
   page = name;
   const bookmarks = name === "bookmarks";
-  if (bookmarks) renderBookmarks();
+  if (bookmarks) {
+    closeFilter();
+    renderBookmarks();
+  }
   document.getElementById("start-page").inert = bookmarks;
   document.getElementById("bookmarks-page").inert = !bookmarks;
   pages.classList.toggle("bookmarks", bookmarks);

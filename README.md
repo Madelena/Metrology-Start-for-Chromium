@@ -11,7 +11,7 @@ Live tiles for the new tab page, in Metro or Fluent, with no ads and no tracking
 - **Live tiles:** websites with their own feeds, RSS and Atom, calendars from ICS links, weather and world clocks.
 - **Automatic groups:** fill themselves with your most visited sites, a bookmark folder or recently closed tabs. Pin tiles to them, or remove the ones you don't want.
 - **Wallpapers:** five that take the accent color and move as you scroll, as in Windows 8, or Bing's daily wallpaper, or your own picture.
-- **All bookmarks:** scroll on past the end of the tiles, or select the arrow at the bottom left.
+- **All bookmarks:** scroll on past the end of the tiles, or select **All bookmarks** at the bottom left. Type there to filter them.
 - **Search box:** finds tiles and bookmarks, or searches the web with the browser's own search engine. Enter opens the first result. It can sit on the left, center or right.
 - **Backup:** export and import everything as one file, including layouts from Metrology Start for Windows.
 - **Keyboard:** everything works without a mouse.
@@ -43,7 +43,7 @@ Most are in design pixels: 1.25 CSS pixels, or 1 in a window up to 760px wide or
 | Shift+F10 or Menu | Opens the tile's menu |
 | Ctrl+Shift+arrow | Moves the tile, or the group when its name is focused |
 | F2 | Renames the group |
-| Any letter | Starts a search |
+| Any letter | Starts a search, or filters All bookmarks |
 
 A new tab puts the keyboard in the address bar, and an extension can't change that. Press Tab or click the page first.
 

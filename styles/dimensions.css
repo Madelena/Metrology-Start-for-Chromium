@@ -30,7 +30,7 @@
   --dim: calc(var(--u) * var(--tile-scale));
 
   /* Tiles: Medium is two Small ones and the gap between, Wide and Large four */
-  --dim-tile: calc(48 * var(--dim));            /* a Small tile */
+  --dim-tile: calc(40 * var(--dim));            /* a Small tile */
   --dim-name: calc(24 * var(--dim));            /* the row with the tile's name */
 
   /* Icons on tiles */
@@ -83,7 +83,7 @@
   --space-face-top: calc(6 * var(--space));     /* above live text */
   --space-face-side: calc(8 * var(--space));    /* beside live text and names */
   --space-face-small: calc(4 * var(--space));   /* all round, on Small tiles */
-  --space-name: calc(4 * var(--space));         /* below the tile's name */
+  --space-name: calc(0 * var(--space));         /* below the tile's name */
   --space-name-icon: calc(8 * var(--space));    /* the name to its small icon */
   --space-lines: calc(8 * var(--space));        /* one event to the next */
   --space-parts: calc(16 * var(--space));       /* a big number to its words */

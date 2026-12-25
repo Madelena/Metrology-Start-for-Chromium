@@ -1,7 +1,8 @@
 // =============================================================================
 // ALL BOOKMARKS
 // =============================================================================
-// The page below the tiles, which lists every bookmark by folder or A to Z.
+// The page below the tiles, which lists every bookmark by folder or A to Z, and
+// filters them by what is typed.
 
 import { canOpen, faviconUrl, listFolders, openPage } from "../live/browser.js";
 import { askForFeature, hasFeature } from "../live/permissions.js";
@@ -10,18 +11,18 @@ import { webUrl } from "../model/links.js";
 import { t } from "../text.js";
 import { addAutoGroup, pinPage } from "./add-tile.js";
 import { copyLink } from "./commands.js";
-import { el, toast } from "./dom.js";
+import { el, isStrayTyping, toast } from "./dom.js";
 import { icon } from "./icons.js";
 import { openMenu } from "./menu.js";
 import { shownPage, showPage } from "./pages.js";
-import { openCard, textBox } from "./settings-card.js";
+import { cardIsOpen, openCard, textBox } from "./settings-card.js";
 
 const LETTERS = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "\u2026"];
 const KEYS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
 // More than this at once opens only after asking.
 const MANY_TABS = 10;
 
-let root = null, list = null, views = null;
+let root = null, list = null, views = null, filter = null;
 let folders = [];
 
 
@@ -39,9 +40,10 @@ export function mountBookmarks(section) {
     },
   });
   views = el("div", { class: "segmented", role: "group", "aria-label": t("view") }, choice("folders"), choice("letters"));
+  filter = filterBox();
   root.append(el("header", {},
     el("button", { type: "button", id: "to-start", class: "round", title: t("backToStart"), "aria-label": t("backToStart"), onclick: () => showPage("start") }, icon("up")),
-    el("h1", { class: "page-title", text: t("allBookmarks") }), views), list);
+    el("h1", { class: "page-title", text: t("allBookmarks") }), filter.parentElement, views), list);
   root.setAttribute("aria-label", t("allBookmarks"));
   list.addEventListener("click", onOpen);
   list.addEventListener("auxclick", onOpen);
@@ -50,11 +52,72 @@ export function mountBookmarks(section) {
     event.preventDefault();
     showItemMenu(event.target, { x: event.clientX, y: event.clientY });
   });
-  root.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || event.defaultPrevented) return;
-    if (root.classList.contains("jumping")) closeJumpGrid();
-    else showPage("start");
+  // On the document, as nothing has the focus after a click on empty space.
+  document.addEventListener("keydown", onPageKey);
+}
+
+
+// PAGE KEY HANDLER
+// Handles typing, which opens the filter, and Escape, which closes one thing at
+// a time and then goes back to the tiles.
+function onPageKey(event) {
+  if (shownPage() !== "bookmarks" || cardIsOpen() || event.defaultPrevented) return;
+  const jumping = root.classList.contains("jumping");
+  if (event.key === "Escape") {
+    if (jumping) closeJumpGrid();
+    else if (filter.parentElement.hidden) showPage("start");
+    else {
+      closeFilter();
+      draw();
+      (list.querySelector('[tabindex="0"]') ?? document.getElementById("to-start")).focus({ preventScroll: true });
+    }
+  } else if (isStrayTyping(event) && !jumping && !views.hidden) {
+    // The character itself is typed once this has the focus.
+    filter.parentElement.hidden = false;
+    filter.focus();
+  }
+}
+
+
+// FILTER BOX MAKER
+// Makes the text box that filters the bookmarks, hidden until something is
+// typed.
+function filterBox() {
+  const input = el("input", {
+    type: "search", placeholder: t("filterHint"), "aria-label": t("filterHint"), autocomplete: "off", spellcheck: "false",
+    oninput: () => {
+      draw();
+      list.scrollTop = 0;
+    },
+    onblur: () => (input.parentElement.hidden = !input.value),
+    onkeydown: (event) => {
+      const first = list.querySelector(".bookmark");
+      if (!first || !["Enter", "ArrowDown"].includes(event.key) || event.isComposing) return;
+      event.preventDefault();
+      if (event.key === "ArrowDown") first.focus();
+      else if (input.value.trim()) openPage(first.href, event.ctrlKey || event.metaKey);
+    },
   });
+  el("label", { class: "field", id: "filter", hidden: true }, icon("search"), input);
+  return input;
+}
+
+
+// FILTER CLOSER
+// Closes the filter and forgets what was typed, leaving the list to be drawn.
+export function closeFilter() {
+  filter.value = "";
+  filter.parentElement.hidden = true;
+}
+
+
+// BOOKMARK MATCHER
+// Matches the bookmarks with what is typed in the filter, and returns the
+// folders that have any, with only those.
+function matchingFolders() {
+  const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = ({ title, url }) => words.every((word) => `${title} ${url}`.toLowerCase().includes(word));
+  return folders.map((folder) => ({ ...folder, items: folder.items.filter(matches) })).filter((folder) => folder.items.length);
 }
 
 
@@ -82,15 +145,18 @@ export function refreshBookmarks() {
 
 
 // LIST DRAWER
-// Draws the bookmarks in the chosen view, keeping the place scrolled to.
+// Draws the bookmarks that match the filter in the chosen view, keeping the
+// place scrolled to.
 function draw() {
   const view = localStorage.getItem("bookmarksView") === "letters" ? "letters" : "folders";
   views.hidden = false;
   for (const node of views.children) node.setAttribute("aria-pressed", String(node.dataset.view === view));
   closeJumpGrid();
   const top = list.scrollTop;
-  const sections = view === "letters" ? letterSections() : folderSections();
-  list.replaceChildren(...(sections.length ? sections : [el("div", { class: "page-note" }, el("p", { text: t("noBookmarks") }))]));
+  const typed = filter.value.trim(), shown = matchingFolders();
+  const sections = view === "letters" ? letterSections(shown) : folderSections(shown);
+  list.classList.toggle("filtered", Boolean(typed));
+  list.replaceChildren(...(sections.length ? sections : [el("div", { class: "page-note" }, el("p", { text: typed ? t("noMatches", typed) : t("noBookmarks") }))]));
   list.scrollTop = top;
   list.querySelector(".bookmark, .section-name")?.setAttribute("tabindex", "0");
 }
@@ -108,9 +174,9 @@ function section(heading, items) {
 
 
 // FOLDER SECTION LISTER
-// Lists a section for each folder that has bookmarks of its own.
-function folderSections() {
-  return folders.filter((folder) => folder.items.length).map(({ id, title, path, items }) => section(
+// Lists a section for each folder.
+function folderSections(shown) {
+  return shown.map(({ id, title, path, items }) => section(
     el("button", { type: "button", class: "section-name", tabindex: "-1", "data-folder": id, "aria-haspopup": "menu" },
       title, path.length > 1 && el("span", { class: "path", text: path.slice(0, -1).join(" / ") })), items));
 }
@@ -128,9 +194,9 @@ function letterOf(title) {
 
 // LETTER SECTION LISTER
 // Lists a section for each letter that has bookmarks, in alphabetical order.
-function letterSections() {
+function letterSections(shown) {
   const order = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
-  const items = folders.flatMap((folder) => folder.items).sort((a, b) => order.compare(a.title || a.url, b.title || b.url));
+  const items = shown.flatMap((folder) => folder.items).sort((a, b) => order.compare(a.title || a.url, b.title || b.url));
   const groups = Map.groupBy(items, (item) => letterOf(item.title || item.url));
   return LETTERS.filter((letter) => groups.has(letter)).map((letter) => section(
     el("button", { type: "button", class: "section-name", tabindex: "-1", "data-letter": letter, text: letter, title: t("jumpToLetter") }),

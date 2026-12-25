@@ -292,6 +292,8 @@
   "view_letters": { "message": "A to Z" },
   "bookmarksWhy": { "message": "To list your bookmarks here, your browser needs to let this page read them. They stay on this computer." },
   "noBookmarks": { "message": "There are no bookmarks yet" },
+  "filterHint": { "message": "Filter bookmarks" },
+  "noMatches": { "message": "No bookmarks match “$1”" },
   "jumpToLetter": { "message": "Jump to a letter" },
   "pinToStart": { "message": "Pin to Start" },
   "editMenu": { "message": "Edit..." },

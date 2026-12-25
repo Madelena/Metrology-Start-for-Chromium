@@ -8,7 +8,7 @@ import { faviconUrl, openPage } from "../live/browser.js";
 import { tileKind, tileTarget } from "../model/layout.js";
 import { getLayout } from "../state.js";
 import { t } from "../text.js";
-import { el } from "./dom.js";
+import { el, isStrayTyping } from "./dom.js";
 import { icon } from "./icons.js";
 import { iconLook } from "./look.js";
 import { shownPage } from "./pages.js";
@@ -47,10 +47,7 @@ export function searchBox() {
 // Sends what is typed on the start page, outside any text box, to the search
 // box.
 function typeAnywhere(event) {
-  if (event.key.length !== 1 || event.key === " " || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.isComposing || shownPage() !== "start" || cardIsOpen()) return;
-  if (event.target.closest("input, select, textarea, .menu")) return;
-  input.focus();
+  if (isStrayTyping(event) && shownPage() === "start" && !cardIsOpen()) input.focus();
 }
 
 

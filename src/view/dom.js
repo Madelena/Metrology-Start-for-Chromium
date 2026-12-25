@@ -33,6 +33,14 @@ export function el(tag, opts = {}, ...children) {
 export const lessMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 
+// STRAY TYPING CHECKER
+// Checks whether a key types a character outside any text box or menu.
+export function isStrayTyping(event) {
+  if (event.key.length !== 1 || event.key === " " || event.ctrlKey || event.metaKey || event.altKey) return false;
+  return !event.isComposing && !event.target.closest("input, select, textarea, .menu");
+}
+
+
 // DESIGN PIXEL MEASURER
 // Measures one design pixel in CSS pixels, which styles/dimensions.css sets.
 export function unit() {
