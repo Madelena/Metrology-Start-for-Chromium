@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { daily, forecast, PICTURE, places, startSite } from "./site.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const PARTS = ["manifest.json", "start.html", "src", "styles", "icons", "wallpapers", "_locales"];
+const PARTS = ["manifest.json", "start.html", "src", "styles", "icons", "_locales"];
 
 
 // EXTENSION COPIER

@@ -10,7 +10,7 @@ Live tiles for the new tab page, in Metro or Fluent, with no ads and no tracking
 - **Two layouts:** sideways, as in Windows 8, or downward in group columns, as in Metrology Start.
 - **Live tiles:** websites with their own feeds, RSS and Atom, calendars from ICS links, weather and world clocks.
 - **Automatic groups:** fill themselves with your most visited sites, a bookmark folder or recently closed tabs. Pin tiles to them, or remove the ones you don't want.
-- **Wallpapers:** seven that take the accent color and move as you scroll, as in Windows 8, or Bing's daily wallpaper, or your own picture.
+- **Wallpapers:** nine that take the accent color and move as you scroll, as in Windows 8, or Bing's daily wallpaper, or your own picture.
 - **All bookmarks:** scroll on past the end of the tiles, or select **All bookmarks** at the bottom left. Type there to filter them, or right-click a folder's name to hide it.
 - **Search box:** finds tiles and bookmarks, or searches the web with the browser's own search engine. Enter opens the first result. It can sit on the left, center or right.
 - **Backup:** export and import everything as one file, including layouts from Metrology Start for Windows.
@@ -63,6 +63,6 @@ Bookmarks, most visited sites and recently closed tabs each ask for permission w
 
 - [New metroTab](https://github.com/patrickHD/newMetroTab-Revival), the abandoned extension this one was inspired by. None of its code is used here, and [the audit](docs/legacy-audit.md) says why.
 - Weather data by [Open-Meteo.com](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- Bing daily wallpaper pictures belong to the people named at the bottom of the page, and Bing allows them as wallpaper only. The seven wallpapers that come with the extension are its own drawings; Bloom is a tribute to the one in Windows 11.
+- Bing daily wallpaper pictures belong to the people named at the bottom of the page, and Bing allows them as wallpaper only. The nine wallpapers that come with the extension are its own drawings; Willow takes after a Zune Originals wallpaper by Chisato Shynja.
 
 Licensed under the [MIT license](LICENSE).

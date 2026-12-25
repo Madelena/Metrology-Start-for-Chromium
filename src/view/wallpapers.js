@@ -4,7 +4,6 @@
 // Turns the shapes from src/view/drawings.js into layers in tones of the accent
 // color, which styles/pages.css colors and moves at different speeds.
 
-import { el } from "./dom.js";
 import { DRAWINGS, HEIGHT, randomizer, WIDTH } from "./drawings.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -23,12 +22,11 @@ let drawn = 0;
 
 
 // THE WALLPAPER DRAWER
-// Draws a wallpaper as one element for each layer, the furthest first.
+// Draws a wallpaper as one <svg> for each layer, the furthest first.
 export function drawWallpaper(name) {
   return DRAWINGS[name](randomizer(name.length * 7919)).map((shapes, depth, all) => {
     // Every drawing has names of its own, as a dialog shows copies.
     const id = `drawing${++drawn}-`, defs = node("defs");
-    if (shapes[0]?.picture) return el("div", { class: `layer picture ${name}`, style: { "--depth": (depth + 1) / all.length } });
     const svg = node("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, preserveAspectRatio: "xMidYMax slice", class: `layer ${name}` }, defs);
     svg.style.setProperty("--depth", (depth + 1) / all.length);
     let group = null, texture = "";

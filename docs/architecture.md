@@ -40,7 +40,7 @@ A group whose `source` is a live key, such as `topsites:` or `bookmarks:12`, fil
 
 ## Wallpapers
 
-`src/view/drawings.js` works out the shapes of each one, the same every time, and `src/view/wallpapers.js` draws them as three SVG layers in five tones of the accent color, with grain and worn ink as masks. Only the flower of Bloom is a picture, `wallpapers/bloom.webp`, which `npm run render:bloom` makes in about a minute and a half. It holds an outline and brightness, and `styles/pages.css` colors it. `styles/pages.css` moves the layers with a scroll timeline, which needs no script. In the layout, `backgroundPicture` is `wallpaper:NAME`, `bing:`, or a picture's address.
+`src/view/drawings.js` works out the shapes of each one, the same every time, and `src/view/wallpapers.js` draws them as three SVG layers in five tones of the accent color, with grain and worn ink as masks. There are no picture files. `styles/pages.css` moves the layers with a scroll timeline, which needs no script. In the layout, `backgroundPicture` is `wallpaper:NAME`, `bing:`, or a picture's address.
 
 ## Placement
 

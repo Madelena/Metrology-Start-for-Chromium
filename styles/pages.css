@@ -36,14 +36,16 @@
 /* Mountains darken as they near, so in the dark theme their tones run the other
    way. */
 :root:not([data-theme="light"]) .ridges { --tone1: 50%; --tone2: 40%; --tone3: 30%; --tone4: 19%; --tone5: 9%; }
-/* So do the folds of the flower, whose first tone is where light falls. */
-:root:not([data-theme="light"]) .bloom { --tone1: 96%; --tone2: 52%; --tone5: 10%; }
-:root[data-theme="light"] .bloom { --tone1: 11%; --tone5: 74%; }
-/* A picture's transparency is its outline, filled with the fifth tone, and its
-   brightness is how much of the first tone lies over that. */
-.layer.picture::before, .layer.picture::after { content: ""; position: absolute; inset: 0; mask: url("../wallpapers/bloom.webp") center bottom / cover no-repeat; }
-.layer.picture::before { background: color-mix(in srgb, var(--accent) var(--tone5), var(--tone)); mask-mode: alpha; }
-.layer.picture::after { background: color-mix(in srgb, var(--accent) var(--tone1), var(--tone)); mask-mode: luminance; }
+/* The willow stands out more than other drawings, against flat clouds. */
+:root:not([data-theme="light"]) .willow { --tone1: 32%; --tone2: 42%; --tone3: 16%; --tone4: 100%; --tone5: 70%; }
+:root[data-theme="light"] .willow { --tone1: 20%; --tone2: 30%; --tone3: 5%; --tone4: 85%; --tone5: 55%; }
+/* The tubes are the middle tones, the first tone parts them, and the fifth draws
+   their faces. */
+:root:not([data-theme="light"]) .cute { --tone1: 24%; --tone2: 40%; --tone3: 56%; --tone4: 74%; --tone5: 6%; }
+:root[data-theme="light"] .cute { --tone1: 12%; --tone2: 24%; --tone3: 34%; --tone4: 45%; --tone5: 100%; }
+/* Buildings darken as they near, and the fifth tone lights their windows. */
+:root:not([data-theme="light"]) .cityscape { --tone1: 33%; --tone2: 42%; --tone3: 28%; --tone4: 13%; --tone5: 82%; }
+:root[data-theme="light"] .cityscape { --tone1: 18%; --tone2: 25%; --tone3: 36%; --tone4: 50%; --tone5: 8%; }
 body { timeline-scope: --tiles; }
 #surface { scroll-timeline: --tiles inline; }
 :root[data-scroll="vertical"] #surface { scroll-timeline-axis: block; }

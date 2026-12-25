@@ -79,7 +79,7 @@ for (const scroll of ["horizontal", "vertical"]) {
 test("every wallpaper can be chosen", async ({ start }) => {
   await customize(start);
   await start.getByRole("button", { name: "More options for Background" }).click();
-  for (const name of ["Ridges", "Garden", "Facets", "Orbits", "Bloom", "Aurora", "Ribbons"]) {
+  for (const name of ["Ridges", "Garden", "Facets", "Orbits", "Willow", "Cute", "Cityscape", "Aurora", "Ribbons"]) {
     await start.getByRole("button", { name, exact: true }).click();
     await expect(start.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(start.locator("#picture .layer")).toHaveCount(3);

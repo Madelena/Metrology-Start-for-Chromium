@@ -1,7 +1,7 @@
 // =============================================================================
 // DRAWINGS
 // =============================================================================
-// The seven wallpapers as plain shapes, which src/view/wallpapers.js draws.
+// The nine wallpapers as plain shapes, which src/view/wallpapers.js draws.
 //
 // A drawing is a list of layers from the back, each a list of shapes:
 // - `tone`: from 1, near the background, to 5
@@ -11,11 +11,9 @@
 // - `fade`: a gradient's place and its `stops`, as [offset, opacity], or as
 //   [offset, opacity, light] for a color from tone 5 at 0 to tone 1 at 1
 // - `texture`: "grain" or "worn", for specks
-//
-// A layer of one `picture` instead shows a file, from styles/pages.css.
 
 export const WIDTH = 1920, HEIGHT = 1080;
-export const DRAWINGS = { ribbons, ridges, garden, facets, orbits, bloom, aurora };
+export const DRAWINGS = { ribbons, ridges, garden, facets, orbits, willow, cute, cityscape, aurora };
 
 const TURN = Math.PI * 2;
 
@@ -550,20 +548,278 @@ function orbits(random) {
 
 
 // =============================================================================
-// BLOOM
+// WILLOW
 // =============================================================================
 
 
-// BLOOM DRAWER
-// Draws a glow behind the picture of a flower, which tools/render-bloom.js
-// makes ahead of time.
-function bloom() {
+// WILLOW DRAWER
+// Draws the hanging branches of a willow in flat color, woven through bands of
+// cloud, with birds around them.
+function willow(random) {
+  // A cloud, whose sides wind in and out in rounded tongues of uneven height.
+  // - `left`, `right`: how far each tongue reaches, out and in by turns
+  const cloud = (tone, top, tall, left, right) => {
+    // Follows a side down from `y`, or up it for a `way` of -1.
+    const side = (reach, y, way) => {
+      const rows = reach.map(() => random(0.7, 1.4)), all = rows.reduce((sum, n) => sum + n, 0);
+      return reach.map((x, i) => {
+        const end = y + way * tall * rows[i] / all, out = (i % 2 ? -way : way) * Math.abs(end - y) * 0.8, start = y;
+        y = end;
+        return `L${at([x, start])}C${at([x + out, start])} ${at([x + out, end])} ${at([x, end])}`;
+      }).join("");
+    };
+    return { tone, d: `M${at([left[0], top])}${side(right, top, 1)}${side(left.toReversed(), top + tall, -1)}Z` };
+  };
+  // The middle of a branch: straight runs with a quarter circle between them.
+  const route = (corners, r) => corners.flatMap((here, i) => {
+    const [before, after] = [corners[i - 1], corners[i + 1]];
+    if (!before || !after) return [here];
+    const [u, v] = [before, after].map((end) => [Math.sign(end[0] - here[0]), Math.sign(end[1] - here[1])]);
+    return times(13, (k) => [0, 1].map((axis) => here[axis] + r * (u[axis] * (1 - Math.sin(k / 12 * TURN / 4)) + v[axis] * (1 - Math.cos(k / 12 * TURN / 4)))));
+  });
+  // A branch along a route, as wide as `from`, thinning to `to` after its last
+  // corner.
+  const branch = (corners, from, to, r) => {
+    const line = route(corners, r), last = line.length - 1;
+    const sides = [1, -1].map((way) => line.map(([x, y], i) => {
+      const [ax, ay] = line[Math.max(0, i - 1)], [bx, by] = line[Math.min(last, i + 1)], long = Math.hypot(bx - ax, by - ay);
+      const half = way * (i === last ? to : from) / 2;
+      return [x - (by - ay) / long * half, y + (bx - ax) / long * half];
+    }));
+    return polygon([...sides[0], ...sides[1].reverse()]);
+  };
+  const drop = (x, y, size) => `M${at([x, y - size * 2.2])}C${at([x + size * 0.2, y - size])} ${at([x + size, y - size * 0.7])} ${at([x + size, y])}`
+    + `A${size} ${size} 0 0 1 ${at([x - size, y])}C${at([x - size, y - size * 0.7])} ${at([x - size * 0.2, y - size])} ${at([x, y - size * 2.2])}Z`;
+  // A slim leaf that hangs from a strand to one side.
+  const leaf = (x, y, long, way) => {
+    const spot = (aside, down) => at([x + way * long * aside, y + long * down]);
+    return `M${at([x, y])}C${spot(0.36, 0)} ${spot(0.5, 0.45)} ${spot(0.38, 1)}C${spot(0.14, 0.8)} ${spot(0, 0.5)} ${at([x, y])}Z`;
+  };
+  // A thin strand with leaves on both sides, ending in a drop.
+  const strand = (x, y, long, size) => {
+    const pairs = Math.max(1, Math.floor(long / size - 1.2));
+    return [polygon([[x - size * 0.11, y], [x + size * 0.11, y], [x + 1, y + long], [x - 1, y + long]]), drop(x, y + long + size * 0.5, size * 0.24),
+      ...times(pairs, (i) => leaf(x, y + (i + 0.7) * size, size * mix(1.6, 1, i / pairs), i % 2 ? 1 : -1))];
+  };
+  // A limb runs out, turns down and thins into a strand. Strands hang under it,
+  // and smaller limbs leave it on both sides.
+  const limb = (x, y, way, wide, reach, fall, depth) => {
+    const end = x + way * reach, size = mix(24, 34, Math.min(1, wide / 60)), hung = Math.floor((reach - wide) / 95);
+    return [
+      branch([[x, y], [end, y], [end, y + fall]], wide, size * 0.22, wide / 2 + 14),
+      ...strand(end, y + fall - 2, fall * random(0.5, 0.9), size),
+      ...times(hung, (i) => strand(mix(x, end, (i + 0.8) / (hung + 0.8)), y + wide * 0.45, fall * random(0.7, 1.25), size * 0.9)).flat(),
+      ...depth ? limb(end, y + fall * random(0.3, 0.4), way, wide * 0.62, reach * random(0.55, 0.68), fall * random(0.75, 0.9), depth - 1) : [],
+      ...depth ? limb(end, y + fall * random(0.58, 0.7), -way, wide * 0.5, reach * random(0.32, 0.42), fall * random(0.5, 0.65), depth - 1) : [],
+    ];
+  };
+  // A bough comes down from above the page through square turns, then parts
+  // into a limb on each side.
+  // - `left`, `right`: the width, reach, fall and depth of each limb
+  const bough = (wide, corners, left, right, long) => {
+    const [x, y] = corners.at(-1), end = y + Math.min(left[0], right[0]) / 2;
+    return [
+      branch([[corners[0][0], -80], ...corners.slice(0, -1), [x, end]], wide, wide, wide / 2 + 22), ...strand(x, end - 2, long, 32),
+      ...limb(x, y, -1, ...left), ...limb(x, y, 1, ...right),
+    ];
+  };
+  const tree = [
+    ...bough(98, [[610, 230], [330, 230], [330, 440]], [54, 170, 260, 1], [50, 140, 230, 1], 330),
+    ...bough(98, [[610, 490], [800, 490], [800, 650]], [42, 120, 190, 1], [40, 96, 180, 0], 250),
+    ...bough(108, [[1230, 190], [1540, 190], [1540, 400]], [54, 150, 240, 1], [58, 170, 270, 1], 350),
+    ...bough(108, [[1230, 410], [1050, 410], [1050, 580]], [44, 104, 220, 0], [44, 136, 200, 1], 300),
+    ...bough(46, [[1800, 290]], [26, 70, 180, 0], [28, 84, 200, 0], 260), ...bough(40, [[70, 250]], [22, 60, 170, 0], [24, 76, 200, 0], 280),
+    ...[[470, 278, 130], [545, 278, 210], [705, 534, 36], [1360, 246, 270], [1440, 246, 120], [1140, 460, 50]].flatMap((at) => strand(...at, 32)),
+  ].map((d) => ({ tone: 5, d }));
+  // A bird in flight, or one that sits on a branch, with its feet at `y`.
+  // - `way`: 1 to face right, or -1 for left
+  const bird = (x, y, size, way, sits) => {
+    const spot = (aside, down) => at([x + way * aside * size, y + (down - (sits ? 0.95 : 0)) * size]);
+    const body = `M${spot(-1.55, sits ? 0.75 : 0.1)}C${spot(-0.9, 0.1)} ${spot(-0.3, -0.05)} ${spot(0.12, -0.42)}C${spot(0.4, -0.72)} ${spot(0.98, -0.6)} ${spot(0.98, -0.14)}`
+      + `C${spot(0.98, 0.5)} ${spot(0.4, 0.75)} ${spot(-0.1, 0.72)}C${spot(-0.6, 0.7)} ${spot(-0.9, 0.5)} ${spot(-1.55, sits ? 0.75 : 0.1)}Z`;
+    const beak = `M${spot(0.9, -0.36)}L${spot(1.45, -0.14)}L${spot(0.9, 0.02)}Z`;
+    const wing = `M${spot(0.3, 0.1)}C${spot(0.35, -0.7)} ${spot(-0.1, -1.35)} ${spot(-0.85, -1.5)}C${spot(-0.95, -1)} ${spot(-0.85, -0.4)} ${spot(-0.45, 0.25)}Z`;
+    const legs = [-0.1, 0.2].map((aside) => `M${spot(aside, 0.6)}V${y}`).join("");
+    const eye = [x + way * size * 0.6, y - size * (sits ? 1.17 : 0.22)];
+    return [
+      { tone: 4, d: body }, { tone: 4, d: beak }, sits ? { tone: 4, d: legs, width: size * 0.08 } : { tone: 4, d: wing }, { tone: 3, d: circle(...eye, size * 0.11) },
+      ...sits ? [{ tone: 3, d: `M${spot(0.25, 0.05)}C${spot(0.2, 0.5)} ${spot(-0.4, 0.55)} ${spot(-0.8, 0.38)}`, width: size * 0.09 }] : [],
+    ];
+  };
+  const perched = [[235, 413, 26, 1, true], [1632, 371, 26, -1, true], [1140, 356, 22, 1, true]].flatMap((one) => bird(...one));
+  const flying = [[410, 935, 28, 1], [530, 985, 19, 1], [905, 250, 30, -1], [985, 325, 20, -1], [1440, 965, 28, -1], [1090, 990, 20, 1]].flatMap((one) => bird(...one));
+  const rain = times(8, (i) => times(11, (k) => drop(70 + i * 58, 190 + k * 74 + (i % 2) * 37, 6))).flat().join("");
+  const edge = WIDTH + 90;
   return [
-    [{ tone: 2, d: circle(1090, 620, 900), fade: { cx: 1090, cy: 620, r: 900, stops: [[0, 0.7], [0.5, 0.3], [1, 0]] } }],
-    [{ picture: true }],
-    [],
+    [
+      cloud(3, 150, 460, [-90, -90, -90, -90, -90], [760, 430, 900, 560, 690]),
+      { tone: 2, d: rain },
+      cloud(1, 130, 330, [980, 1240, 900, 1330], [edge, edge, edge, edge]),
+      cloud(1, 640, 400, [380, 610, 300, 560, 420], [1420, 1180, 1610, 1290, edge]),
+    ],
+    [
+      cloud(2, 330, 250, [700, 910, 640], [1240, 1090, 1330]),
+      ...tree,
+      cloud(2, 330, 110, [500, 575, 470], [740, 680, 800]),
+      cloud(2, 250, 80, [1120, 1170], [1330, 1290]),
+      ...perched,
+    ],
+    [
+      cloud(1, 900, 230, [-90, -90, -90, -90], [560, 330, 760, 610]),
+      cloud(3, 940, 190, [1290, 1530, 1180], [edge, edge, edge]),
+      ...flying,
+    ],
   ];
 }
+
+
+
+// =============================================================================
+// CUTE
+// =============================================================================
+
+
+// CUTE DRAWER
+// Draws tubes that weave up from below in square turns, each ending in the face
+// of an animal.
+function cute() {
+  const pill = (x, y, wide, tall) => `M${at([x - wide / 2, y])}v${tall - wide}a${wide / 2} ${wide / 2} 0 0 0 ${wide} 0v${wide - tall}a${wide / 2} ${wide / 2} 0 0 0 ${-wide} 0Z`;
+  const oval = (x, y, rx, ry) => `M${at([x - rx, y])}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
+  // Ears and horns behind a head, for its middle and the width of its tube.
+  // Each gives what is drawn in the tube's tone, and what is drawn over that.
+  const ears = {
+    bunny: (x, y, w) => [-1, 1].map((way) => ({
+      d: pill(x + way * w * 0.22, y - w * 1.12, w * 0.27, w),
+      inner: pill(x + way * w * 0.22, y - w * 1.02, w * 0.12, w * 0.62)
+    })),
+    cat: (x, y, w) => [-1, 1].map((way) => {
+      const ear = (size) => {
+        const [out, tip, back] = [[0.5, 0.02], [0.45, -0.66], [0.04, -0.42]].map(([far, up]) => [x + way * w * mix(0.33, far, size), y + w * mix(-0.34, up, size)]);
+        return `M${at(out)}L${at([0, 1].map((i) => mix(out[i], tip[i], 0.86)))}Q${at(tip)} ${at([0, 1].map((i) => mix(back[i], tip[i], 0.82)))}L${at(back)}Z`;
+      };
+      return { d: ear(1), inner: ear(0.5) };
+    }),
+    bear: (x, y, w) => [-1, 1].map((way) => ({ d: circle(x + way * w * 0.38, y - w * 0.36, w * 0.19), inner: circle(x + way * w * 0.38, y - w * 0.36, w * 0.09) })),
+    mouse: (x, y, w) => [-1, 1].map((way) => ({ d: circle(x + way * w * 0.5, y - w * 0.4, w * 0.33), inner: circle(x + way * w * 0.5, y - w * 0.4, w * 0.19) })),
+    puppy: (x, y, w) => [-1, 1].map((way) => Object.fromEntries(["d", "inner"].map((part) => [part, pill(x + way * w * 0.47, y - w * 0.16, w * 0.25, w * 0.62)]))),
+    deer: (x, y, w) => [-1, 1].map((way) => {
+      const [bx, by] = [x + way * w * 0.17, y - w * 0.4];
+      const ear = (size) => `M${at([x + way * w * 0.4, y - w * 0.2])}q${way * w * 0.1 * size} ${-w * 0.26 * size} ${way * w * 0.42 * size} ${-w * 0.2 * size}`
+        + `q${-way * w * 0.1 * size} ${w * 0.3 * size} ${-way * w * 0.42 * size} ${w * 0.2 * size}Z`;
+      const horn = `M${at([bx, by])}V${by - w * 0.3}q0 ${-w * 0.12} ${way * w * 0.12} ${-w * 0.12}h${way * w * 0.06}q${way * w * 0.1} 0 ${way * w * 0.1} ${-w * 0.12}v${-w * 0.08}`
+        + `M${at([bx, by - w * 0.28])}V${by - w * 0.56}`;
+      return { d: ear(1), inner: ear(0.6), horn };
+    }),
+  };
+  // A face: two eyes, far apart and low, blushing cheeks and a small mouth.
+  const face = (kind, x, y, w) => {
+    const low = y + w * 0.12, smile = (from, to, deep) => `M${at([x + from * w, low + w * 0.09])}q${(to - from) * w / 2} ${deep * w} ${(to - from) * w} 0`;
+    const twice = ["cat", "bunny", "mouse"].includes(kind);
+    return [
+      { tone: 5, d: [-1, 1].map((way) => oval(x + way * w * 0.34, low + w * 0.1, w * 0.075, w * 0.045)).join(""), opacity: 0.22 },
+      { tone: 5, d: [-1, 1].map((way) => oval(x + way * w * 0.23, low, w * 0.05, w * 0.062)).join("") + (twice ? "" : oval(x, low + w * 0.05, w * 0.055, w * 0.038)) },
+      { tone: 5, d: twice ? smile(-0.09, 0, 0.09) + smile(0, 0.09, 0.09) : smile(-0.06, 0.06, 0.09), width: Math.max(2, w * 0.028) },
+    ];
+  };
+  // A tube through square turns. `over` lists the straight runs, from the first
+  // at 0, that pass over the tubes drawn after it.
+  const tube = (kind, tone, wide, corners, over = []) => {
+    const last = corners.length - 1, [x, top] = corners[last], y = top + wide / 2, gap = Math.max(9, wide * 0.13), r = wide * 0.5 + 16;
+    const near = (from, to) => {
+      const long = Math.hypot(to[0] - from[0], to[1] - from[1]), far = Math.min(r, long / 2) / long;
+      return [0, 1].map((i) => mix(from[i], to[i], far));
+    };
+    const d = `M${at(corners[0])}${corners.slice(1, -1).map((here, i) => `L${at(near(here, corners[i]))}Q${at(here)} ${at(near(here, corners[i + 2]))}`).join("")}L${at([x, y])}`;
+    const parts = ears[kind](x, y, wide), outline = parts.map((part) => part.d).join("");
+    const horns = parts.map((part) => part.horn ?? "").join("");
+    return {
+      drawn: [
+        { tone: 1, d, width: wide + gap * 2 }, ...outline ? [{ tone: 1, d: outline, width: gap * 2 }] : [],
+        ...horns ? [{ tone: 1, d: horns, width: wide * 0.07 + gap * 2 }, { tone, d: horns, width: wide * 0.07 }] : [],
+        { tone, d, width: wide }, ...outline ? [{ tone, d: outline }] : [],
+        { tone: 5, d: parts.map((part) => part.inner).join(""), opacity: 0.22 }, ...face(kind, x, y, wide),
+      ],
+      again: over.flatMap((i) => {
+        const [a, b] = [near(corners[i], corners[i + 1]), near(corners[i + 1], corners[i])], across = a[0] === b[0] ? [1, 0] : [0, 1];
+        const along = [across[1] * Math.sign(b[0] - a[0]), across[0] * Math.sign(b[1] - a[1])];
+        // The fill runs a little past the gaps beside it, so no seam shows.
+        const run = (half, past) => polygon([a, b, b, a].map((end, k) => end.map((n, axis) => n + across[axis] * (k < 2 ? half : -half) + along[axis] * (k % 3 ? past : -past))));
+        return [{ tone: 1, d: run(wide / 2 + gap, 0) }, { tone, d: run(wide / 2, 1.5) }];
+      }),
+    };
+  };
+  const weave = (tubes) => tubes.map((one) => tube(...one))
+    .reduceRight(({ drawn, again }, one) => ({ drawn: [...one.drawn, ...drawn], again: [...again, ...one.again] }), { drawn: [], again: [] });
+  const layer = (...tubes) => Object.values(weave(tubes)).flat();
+  const foot = HEIGHT + 90;
+  return [
+    layer(
+      ["mouse", 2, 46, [[330, foot], [330, 400], [740, 400], [740, 250]]],
+      ["cat", 2, 58, [[1311, foot], [1311, 500], [880, 500], [880, 170]]],
+      ["bear", 2, 50, [[1500, foot], [1500, 380], [1650, 380], [1650, 240]]],
+    ),
+    layer(
+      ["bunny", 4, 124, [[250, foot], [250, 820], [640, 820], [640, 470]], [1]],
+      ["cat", 3, 82, [[430, foot], [430, 640], [190, 640], [190, 400]]],
+      ["mouse", 3, 66, [[850, foot], [850, 660], [525, 660], [525, 300]], [0]],
+      ["deer", 4, 144, [[980, foot], [980, 740], [1290, 740], [1290, 420]], [0, 1]],
+      ["bear", 3, 74, [[1135, foot], [1135, 560], [1010, 560], [1010, 330]]],
+      ["puppy", 3, 112, [[1640, foot], [1640, 800], [1490, 800], [1490, 540]], [0]],
+      ["bunny", 4, 70, [[1400, foot], [1400, 940], [1760, 940], [1760, 480]]],
+      ["cat", 3, 54, [[1230, foot], [1230, 985], [763, 985], [763, 790]]],
+      ["puppy", 4, 70, [[1311, foot], [1311, 880]]],
+    ),
+    layer(
+      ["cat", 4, 150, [[40, foot], [40, 780]]],
+      ["bear", 4, 156, [[1890, foot], [1890, 740]]],
+    ),
+  ];
+}
+
+
+
+// =============================================================================
+// CITYSCAPE
+// =============================================================================
+
+
+// CITYSCAPE DRAWER
+// Draws three rows of plain blocks with a few lit windows, under a round moon.
+function cityscape(random) {
+  const box = (x, y, wide, tall) => `M${x} ${y}h${wide}v${tall}h${-wide}Z`;
+  // A smaller block on a roof, or none.
+  const roofs = [
+    () => "",
+    (x, y, wide) => box(x + wide * 0.2, y - wide * 0.3, wide * 0.6, wide * 0.3),
+    (x, y, wide) => box(x + wide * 0.12, y - wide * 0.16, wide * 0.34, wide * 0.16),
+  ];
+  // A row of buildings, from the left edge of the page to the right.
+  // - `low`, `high`: their heights
+  // - `pane`: the size of a window, and `lit`: how many have a light on
+  const row = (tone, low, high, slim, broad, pane, lit) => {
+    const blocks = [], sides = [], lights = [];
+    for (let x = -60, wide; x < WIDTH + 60; x += wide + (random(0, 1) < 0.3 ? 14 : 0)) {
+      wide = Math.round(random(slim, broad) / 10) * 10;
+      const tall = Math.round(random(low, high) / 10) * 10, y = HEIGHT - tall, depth = Math.round(wide * 0.2);
+      blocks.push(box(x, y, wide, tall + 40), roofs[Math.floor(random(0, roofs.length - 0.01))](x, y, wide));
+      sides.push(box(x + wide - depth, y, depth, tall + 40));
+      const step = pane * 2, across = Math.floor((wide - depth - pane) / step), left = x + (wide - depth - across * step + step - pane) / 2;
+      for (let i = 0; i < across; i++) for (let k = 0; k * step < tall - pane; k++) {
+        if (random(0, 1) < lit) lights.push(box(Math.round(left + i * step), Math.round(y + pane + k * step), pane, pane));
+      }
+    }
+    return [
+      { tone, d: blocks.join("") }, { tone: 5, d: lights.join(""), opacity: mix(0.3, 0.85, (tone - 2) / 2) },
+      { tone: Math.min(4, tone + 1), d: sides.join(""), opacity: 0.5 },
+    ];
+  };
+  return [
+    [{ tone: 1, d: circle(1330, 390, 130) }, ...row(2, 330, 720, 110, 200, 14, 0.13)],
+    row(3, 200, 480, 140, 240, 18, 0.14),
+    row(4, 80, 260, 170, 300, 24, 0.12),
+  ];
+}
+
 
 
 // =============================================================================

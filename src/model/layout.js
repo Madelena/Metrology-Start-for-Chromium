@@ -47,7 +47,7 @@ export const TILE_COUNTS = [4, 6, 8, 12, 16, 20];
 const DEFAULT_COUNT = 8;
 
 // The backgrounds that src/view/wallpapers.js draws, the default first.
-export const WALLPAPERS = ["ribbons", "ridges", "garden", "facets", "orbits", "bloom", "aurora"];
+export const WALLPAPERS = ["ribbons", "ridges", "garden", "facets", "orbits", "willow", "cute", "cityscape", "aurora"];
 
 let nextKey = 1;
 
