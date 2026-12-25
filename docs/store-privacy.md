@@ -76,5 +76,5 @@ The public address of `PRIVACY.md`. It must open without signing in.
 
 ## Before submitting
 
-- Fill in `[DATE]` in `PRIVACY.md`, and publish it.
+- Publish `PRIVACY.md`, with a new date if it has changed.
 - Compare the category names and certifications with the dashboard: its documentation shows them only as pictures, so those here are from memory.

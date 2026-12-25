@@ -1,6 +1,6 @@
 # Privacy policy for Metrology Start for Chromium
 
-Effective: [DATE]
+Effective: December 25, 2026
 
 Metrology Start for Chromium replaces your browser's new tab page with live tiles. The developer receives none of your data: there is no account, no analytics, no advertising and no server of ours. What the extension uses stays in your browser, except for the requests listed below, which go straight from your browser to the service named.
 
