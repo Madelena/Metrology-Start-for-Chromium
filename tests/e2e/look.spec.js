@@ -53,6 +53,15 @@ test.describe("a website tile", () => {
 });
 
 
+test("the tab's icon follows light and dark mode", async ({ start }) => {
+  await start.goto(await start.locator('link[rel="icon"]').evaluate((link) => link.href));
+  const color = () => start.locator("path").evaluate((path) => getComputedStyle(path).stroke);
+  await start.emulateMedia({ colorScheme: "light" });
+  expect(await color()).toBe("rgb(31, 31, 31)");
+  await start.emulateMedia({ colorScheme: "dark" });
+  expect(await color()).toBe("rgb(255, 255, 255)");
+});
+
 test("only typed text can be selected", async ({ start }) => {
   const selected = () => start.evaluate(() => String(getSelection()));
   const title = await start.locator("#page-title").boundingBox();

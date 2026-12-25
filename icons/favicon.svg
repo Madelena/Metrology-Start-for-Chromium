@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- The tab's icon. It goes by the browser's light or dark mode, not the
+       page's Theme setting, as the browser colors the tab it sits on. -->
+  <style>
+    path { fill: none; stroke: #1f1f1f; }
+    @media (prefers-color-scheme: dark) { path { stroke: #fff; } }
+  </style>
+  <path d="M1.5 1.5h5v5h-5zM9.5 1.5h5v5h-5zM1.5 9.5h5v5h-5zM9.5 9.5h5v5h-5z"/>
+</svg>
