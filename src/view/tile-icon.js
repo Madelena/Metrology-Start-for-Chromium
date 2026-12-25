@@ -8,7 +8,7 @@ import { zoneCity } from "../live/clock.js";
 import { liveEntry } from "../live/scheduler.js";
 import { browserIconUrl, drawPicture, siteFallbackName } from "../live/site.js";
 import { iconKey, ownKey } from "../live/sources.js";
-import { blendRemedy, contrastWithWhite, faintAsGlass } from "../model/color.js";
+import { blendRemedy, contrastWithWhite, emptyMargins, faintAsGlass } from "../model/color.js";
 import { tileKind, tileTarget } from "../model/layout.js";
 import { pictureUrl, readLive } from "../model/store.js";
 import { t } from "../text.js";
@@ -70,10 +70,11 @@ export function tileIcon(tile, look = iconLook(tile)) {
     box.append(icon(DRAWN[kind]));
   } else {
     iconSource(tile).then(async (src) => {
-      const shown = src && await iconClass(src, look);
+      const pixels = src && await readPixels(src), shown = src && iconClass(pixels, look);
+      const margins = pixels && emptyMargins(pixels), trim = margins && `inset(${margins.map((share) => `${(share * 100).toFixed(2)}%`).join(" ")})`;
       const letter = () => el("span", { class: "letter", text: [...tileName(tile)][0]?.toUpperCase() ?? "" });
       box.replaceChildren(src
-        ? el("img", { src, alt: "", draggable: false, class: shown, onerror: () => box.replaceChildren(letter()) })
+        ? el("img", { src, alt: "", draggable: false, class: shown, style: trim ? { "--trim": trim } : {}, onerror: () => box.replaceChildren(letter()) })
         : letter());
     });
   }
@@ -100,16 +101,22 @@ async function iconSource(tile) {
 }
 
 
-// ICON CLASS FINDER
-// Finds the classes that draw an icon in glass, or that make it stand out from
-// `fill`, or "" for one that shows in its own colors.
-async function iconClass(src, { glass, fill }) {
-  const shade = contrastWithWhite(fill) > 3 ? "light" : "dark";
-  // The pixels of a picture on another site may not be read.
+// PIXEL READER
+// Reads a picture's pixels, or nothing for one on another site, whose pixels
+// are off limits.
+function readPixels(src) {
   if (!/^https?:/.test(src) && !iconPixels.has(src)) {
     iconPixels.set(src, fetch(src).then((found) => found.blob()).then(drawPicture));
   }
-  const pixels = await iconPixels.get(src);
+  return iconPixels.get(src);
+}
+
+
+// ICON CLASS FINDER
+// Finds the classes that draw an icon in glass, or that make it stand out from
+// `fill`, or "" for one that shows in its own colors.
+function iconClass(pixels, { glass, fill }) {
+  const shade = contrastWithWhite(fill) > 3 ? "light" : "dark";
   if (glass) return `${pixels && faintAsGlass(pixels, shade === "dark") ? "glyph" : "glass"} ${shade}`;
   const remedy = pixels && blendRemedy(pixels, fill);
   return remedy ? `${remedy} ${shade}` : "";

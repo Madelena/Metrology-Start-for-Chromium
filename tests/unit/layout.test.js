@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { firstLayout, newShade, newTile, readLayout, writeLayout } from "../../src/model/layout.js";
 import { calendarUrl, hostOf, originPattern, webUrl } from "../../src/model/links.js";
-import { blendRemedy, contrastWithWhite, faintAsGlass, siteFill, dominantColor, hexColor, PALETTE, readableFill } from "../../src/model/color.js";
+import { blendRemedy, contrastWithWhite, emptyMargins, faintAsGlass, siteFill, dominantColor, hexColor, PALETTE, readableFill } from "../../src/model/color.js";
 
 
 // FIXTURE READER
@@ -159,6 +159,14 @@ test("Website color and Icon style survive a round trip", () => {
   assert.equal(saved.siteColors, false);
   assert.equal(saved.backgroundColor, undefined);
   assert.equal(saved.groups[0].tiles[0].color, "site");
+});
+
+test("emptyMargins measures what is clear around an icon", () => {
+  // A square of 8 pixels, solid where `solid` says so.
+  const icon = (solid) => Array.from({ length: 64 }, (_, i) => [0, 0, 0, solid(i % 8, Math.floor(i / 8))]).flat();
+  assert.deepEqual(emptyMargins(icon((x, y) => (x >= 1 && x < 6 && y >= 2 && y < 5 ? 255 : 10))), [0.25, 0.25, 0.375, 0.125]);
+  assert.equal(emptyMargins(icon(() => 255)), null);
+  assert.equal(emptyMargins(icon(() => 0)), null);
 });
 
 test("dominantColor ignores gray and stray pixels", () => {

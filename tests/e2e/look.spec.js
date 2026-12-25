@@ -84,4 +84,21 @@ test.describe("an icon", () => {
     await start.emulateMedia({ colorScheme: "dark" });
     await expect.poll(classes).toEqual(["glyph light", "glass light", "glyph light"]);
   });
+
+  test("fills its space without its empty margins, unless it fills the tile", async ({ start }) => {
+    await start.evaluate(async () => {
+      const { keepPicture } = await import("/src/model/store.js");
+      // A tall bar in the middle of an empty square.
+      const bar = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><path d="M36 24h24v48H36z" fill="#fff"/></svg>';
+      await keepPicture(new Blob([bar], { type: "image/svg+xml" }), "purple");
+    });
+    await start.reload();
+    const picture = start.locator(".tile .static img").first();
+    await expect(picture).toHaveCSS("object-view-box", "inset(25% 37.5%)");
+    expect(await picture.evaluate((node) => [node.clientWidth, node.clientHeight, node.parentElement.clientHeight])).toEqual([40, 40, 40]);
+    await start.locator(".tile").first().click({ button: "right" });
+    await start.getByRole("menuitem", { name: "Customize..." }).click();
+    await start.getByRole("combobox", { name: "Icon size" }).selectOption({ index: 2 });
+    await expect(picture).toHaveCSS("object-view-box", "none");
+  });
 });

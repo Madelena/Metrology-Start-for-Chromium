@@ -53,7 +53,7 @@ Both rules are in `src/model/arrange.js`, as pure functions.
 
 `src/live/scheduler.js` works with live keys, such as `rss:URL`, `ics:URL` or `weather:LAT,LON`. What was last read is shown at once from IndexedDB, then refreshed if it is old. A Web Lock lets one tab fetch while the others wait for a `BroadcastChannel` message. The browser's own lists are never stored.
 
-`icon:SITE` is the icon of a website tile that keeps none of its own, as in a group that fills itself. Without permission to read the site, the tile shows the browser's icon, which is at most 32 pixels and is enlarged to match the others.
+`icon:SITE` is the icon of a website tile that keeps none of its own, as in a group that fills itself. Without permission to read the site, the tile shows the browser's icon, which is at most 32 pixels and is enlarged to match the others. Icons are kept as they came: `src/view/tile-icon.js` leaves out their empty margins as it draws them.
 
 There is no background worker, so nothing runs while no Start page is open.
 

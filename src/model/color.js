@@ -130,6 +130,24 @@ export function faintAsGlass(data, dark) {
 }
 
 
+// EMPTY MARGIN MEASURER
+// Measures the clear margins of a square of RGBA pixels, as shares of its side
+// from the top clockwise, or null when it has none or is all clear.
+export function emptyMargins(data) {
+  const side = Math.sqrt(data.length / 4), rows = [], cols = [];
+  for (let i = 0; i < side * side; i++) {
+    // Fainter pixels are the edge of a shadow.
+    if (data[i * 4 + 3] < 24) continue;
+    rows.push(Math.floor(i / side));
+    cols.push(i % side);
+  }
+  if (!rows.length) return null;
+  const range = (list) => [Math.min(...list), side - 1 - Math.max(...list)];
+  const [top, bottom] = range(rows), [left, right] = range(cols);
+  return top + right + bottom + left ? [top, right, bottom, left].map((n) => n / side) : null;
+}
+
+
 // DOMINANT COLOR FINDER
 // Finds the most common strong color in RGBA pixels `data`, as "#rrggbb", or
 // "" when the picture is only black, white, gray or clear.
