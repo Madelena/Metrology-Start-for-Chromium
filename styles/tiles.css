@@ -92,6 +92,7 @@
 .face h3 { font-size: var(--size-heading); font-weight: var(--weight-heading); line-height: 1.3; }
 [data-size="large"] .face h3 { font-size: var(--size-heading-large); font-weight: var(--weight-heading-large); }
 .face p, .quiet { opacity: .7; }
+.face h3 + p { margin-top: var(--space-heading); }
 .face h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 3); overflow: hidden; overflow-wrap: anywhere; }
 /* As one column, a line or event that does not fit whole goes on to a second
    column out of sight, rather than being cut through. */

@@ -85,6 +85,7 @@
   --space-face-small: calc(4 * var(--space));   /* all round, on Small tiles */
   --space-name: calc(0 * var(--space));         /* below the tile's name */
   --space-name-icon: calc(8 * var(--space));    /* the name to its small icon */
+  --space-heading: calc(0 * var(--space));      /* a heading to its description */
   --space-lines: calc(8 * var(--space));        /* one event to the next */
   --space-parts: calc(16 * var(--space));       /* a big number to its words */
 }

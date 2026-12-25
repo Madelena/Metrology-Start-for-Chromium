@@ -44,3 +44,16 @@ test("a larger tile size makes every tile larger, with its gap kept", async ({ s
   await expect.poll(async () => (await first.first().boundingBox()).width).toBe(165);
   await expect.poll(async () => Math.round((await first.nth(1).boundingBox()).x - (await first.first().boundingBox()).x)).toBe(170);
 });
+
+test.describe("a headline", () => {
+  test.use({ layout: { groups: [{ tiles: [{ id: "rss:SITE/news.xml", size: 3, feedLook: { showDescription: true } }] }] } });
+
+  test("keeps the space set between it and its description", async ({ start }) => {
+    const gap = () => start.locator(".face h3 + p").first().evaluate((node) =>
+      Math.round(node.getBoundingClientRect().top - node.previousElementSibling.getBoundingClientRect().bottom));
+    await setDimensions(start, { "--space-heading": "0px" });
+    expect(await gap()).toBe(0);
+    await setDimensions(start, { "--space-heading": "9px" });
+    expect(await gap()).toBe(9);
+  });
+});
