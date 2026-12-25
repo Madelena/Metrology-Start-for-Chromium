@@ -4,6 +4,7 @@
 // Turns the shapes from src/view/drawings.js into layers in tones of the accent
 // color, which styles/pages.css colors and moves at different speeds.
 
+import { el } from "./dom.js";
 import { DRAWINGS, HEIGHT, randomizer, WIDTH } from "./drawings.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -22,11 +23,12 @@ let drawn = 0;
 
 
 // THE WALLPAPER DRAWER
-// Draws a wallpaper as one <svg> for each layer, the furthest first.
+// Draws a wallpaper as one element for each layer, the furthest first.
 export function drawWallpaper(name) {
   return DRAWINGS[name](randomizer(name.length * 7919)).map((shapes, depth, all) => {
     // Every drawing has names of its own, as a dialog shows copies.
     const id = `drawing${++drawn}-`, defs = node("defs");
+    if (shapes[0]?.picture) return el("div", { class: `layer picture ${name}`, style: { "--depth": (depth + 1) / all.length } });
     const svg = node("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, preserveAspectRatio: "xMidYMax slice", class: `layer ${name}` }, defs);
     svg.style.setProperty("--depth", (depth + 1) / all.length);
     let group = null, texture = "";
@@ -93,7 +95,9 @@ function textureMask(name, id) {
 function noisePicture(solid) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = NOISE;
-  const context = canvas.getContext("2d");
+  // Else the graphics card holds the picture, and reading it back takes most of
+  // a second in a new browser.
+  const context = canvas.getContext("2d", { willReadFrequently: true });
   const pixels = context.createImageData(NOISE, NOISE), random = randomizer(4099);
   for (let i = 3; i < pixels.data.length; i += 4) pixels.data[i] = solid(random(0, 1)) * 255;
   context.putImageData(pixels, 0, 0);
