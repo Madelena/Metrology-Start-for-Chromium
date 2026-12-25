@@ -48,7 +48,7 @@ Bookmarks, most visited sites and recently closed tabs each ask for permission w
 
 ## Credits
 
-- [New metroTab](https://github.com/patrickHD/newMetroTab-Revival), the abandoned extension this one was inspired by. None of its code is used here, and [the audit](_docs/legacy-audit.md) says why.
+- [New metroTab](https://github.com/patrickHD/newMetroTab-Revival), the abandoned extension this one was inspired by. None of its code is used here, and [the audit](docs/legacy-audit.md) says why.
 - Weather data by [Open-Meteo.com](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Licensed under the [MIT license](LICENSE).

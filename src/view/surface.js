@@ -11,7 +11,7 @@ import { el, unit } from "./dom.js";
 import { icon } from "./icons.js";
 import { TileView } from "./tile.js";
 
-// Design pixels, as in _docs/design-spec.md; the CSS has the same in
+// Design pixels, as in docs/design-spec.md; the CSS has the same in
 // tokens.css.
 const PITCH = 52, GAP = 4, COLUMN_GAP = 32, HEADER = 32;
 

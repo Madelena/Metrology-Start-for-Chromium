@@ -4,10 +4,10 @@ A Manifest V3 new tab page: plain ES modules and CSS, no framework, no runtime d
 
 ## Read first
 
-- [_docs/architecture.md](_docs/architecture.md): what each file does and the rules between them
-- [_docs/design-spec.md](_docs/design-spec.md): sizes, colors and motion, taken from Metrology Start
-- [_docs/glossary.md](_docs/glossary.md): the terms to use in code and interface text
-- [_docs/test-checklist.md](_docs/test-checklist.md): what the tests can't cover
+- [docs/architecture.md](docs/architecture.md): what each file does and the rules between them
+- [docs/design-spec.md](docs/design-spec.md): sizes, colors and motion, taken from Metrology Start
+- [docs/glossary.md](docs/glossary.md): the terms to use in code and interface text
+- [docs/test-checklist.md](docs/test-checklist.md): what the tests can't cover
 
 ## Commands
 
@@ -16,6 +16,7 @@ A Manifest V3 new tab page: plain ES modules and CSS, no framework, no runtime d
 
 ## Rules
 
+- **No name at the top level may start with `_`,** except `_locales`, or the browser refuses to load the folder.
 - **Nothing remote without a reason:** the only hosts named in the code are Open-Meteo's two, and a test checks it. Any other site is one the user added.
 - **Ask late:** request a permission from the click that needs it, before any `await`, or the browser refuses. New permissions go in `optional_permissions`.
 - **Never `innerHTML`:** build elements with `el()` in `src/view/dom.js`, as titles come from feeds and pages.
