@@ -635,15 +635,17 @@ function willow(random) {
   // - `way`: 1 to face right, or -1 for left
   const bird = (x, y, size, way, sits) => {
     const spot = (aside, down) => at([x + way * aside * size, y + (down - (sits ? 0.95 : 0)) * size]);
-    const body = `M${spot(-1.55, sits ? 0.75 : 0.1)}C${spot(-0.9, 0.1)} ${spot(-0.3, -0.05)} ${spot(0.12, -0.42)}C${spot(0.4, -0.72)} ${spot(0.98, -0.6)} ${spot(0.98, -0.14)}`
-      + `C${spot(0.98, 0.5)} ${spot(0.4, 0.75)} ${spot(-0.1, 0.72)}C${spot(-0.6, 0.7)} ${spot(-0.9, 0.5)} ${spot(-1.55, sits ? 0.75 : 0.1)}Z`;
+    // The tip of a folded wing sticks out over the tail.
+    const back = sits ? `M${spot(-1.6, 0.8)}L${spot(-0.72, 0.2)}L${spot(-1.4, -0.12)}C${spot(-0.8, -0.2)} ${spot(-0.3, -0.2)} ${spot(0.12, -0.46)}`
+      : `M${spot(-1.55, 0.1)}C${spot(-0.9, 0.1)} ${spot(-0.3, -0.05)} ${spot(0.12, -0.42)}`;
+    const body = `${back}C${spot(0.4, -0.72)} ${spot(0.98, -0.6)} ${spot(0.98, -0.14)}C${spot(0.98, 0.5)} ${spot(0.4, 0.75)} ${spot(-0.1, 0.72)}`
+      + `C${spot(-0.6, 0.7)} ${spot(-0.9, 0.5)} ${sits ? spot(-1.6, 0.8) : spot(-1.55, 0.1)}Z`;
     const beak = `M${spot(0.9, -0.36)}L${spot(1.45, -0.14)}L${spot(0.9, 0.02)}Z`;
     const wing = `M${spot(0.3, 0.1)}C${spot(0.35, -0.7)} ${spot(-0.1, -1.35)} ${spot(-0.85, -1.5)}C${spot(-0.95, -1)} ${spot(-0.85, -0.4)} ${spot(-0.45, 0.25)}Z`;
     const legs = [-0.1, 0.2].map((aside) => `M${spot(aside, 0.6)}V${y}`).join("");
     const eye = [x + way * size * 0.6, y - size * (sits ? 1.17 : 0.22)];
     return [
       { tone: 4, d: body }, { tone: 4, d: beak }, sits ? { tone: 4, d: legs, width: size * 0.08 } : { tone: 4, d: wing }, { tone: 3, d: circle(...eye, size * 0.11) },
-      ...sits ? [{ tone: 3, d: `M${spot(0.25, 0.05)}C${spot(0.2, 0.5)} ${spot(-0.4, 0.55)} ${spot(-0.8, 0.38)}`, width: size * 0.09 }] : [],
     ];
   };
   const perched = [[235, 413, 26, 1, true], [1632, 371, 26, -1, true], [1140, 356, 22, 1, true]].flatMap((one) => bird(...one));
@@ -711,13 +713,13 @@ function cute() {
       return { d: ear(1), inner: ear(0.6), horn };
     }),
   };
-  // A face: two eyes, far apart and low, blushing cheeks and a small mouth.
+  // A face: two eyes, far apart, blushing cheeks and a small mouth.
   const face = (kind, x, y, w) => {
-    const low = y + w * 0.12, smile = (from, to, deep) => `M${at([x + from * w, low + w * 0.09])}q${(to - from) * w / 2} ${deep * w} ${(to - from) * w} 0`;
+    const low = y + w * 0.01, smile = (from, to, deep) => `M${at([x + from * w, low + w * 0.09])}q${(to - from) * w / 2} ${deep * w} ${(to - from) * w} 0`;
     const twice = ["cat", "bunny", "mouse"].includes(kind);
     return [
       { tone: 5, d: [-1, 1].map((way) => oval(x + way * w * 0.34, low + w * 0.1, w * 0.075, w * 0.045)).join(""), opacity: 0.22 },
-      { tone: 5, d: [-1, 1].map((way) => oval(x + way * w * 0.23, low, w * 0.05, w * 0.062)).join("") + (twice ? "" : oval(x, low + w * 0.05, w * 0.055, w * 0.038)) },
+      { tone: 5, d: [-1, 1].map((way) => circle(x + way * w * 0.23, low, w * 0.056)).join("") + (twice ? "" : oval(x, low + w * 0.05, w * 0.055, w * 0.038)) },
       { tone: 5, d: twice ? smile(-0.09, 0, 0.09) + smile(0, 0.09, 0.09) : smile(-0.06, 0.06, 0.09), width: Math.max(2, w * 0.028) },
     ];
   };
@@ -754,24 +756,24 @@ function cute() {
   const foot = HEIGHT + 90;
   return [
     layer(
-      ["mouse", 2, 46, [[330, foot], [330, 400], [740, 400], [740, 250]]],
-      ["cat", 2, 58, [[1311, foot], [1311, 500], [880, 500], [880, 170]]],
-      ["bear", 2, 50, [[1500, foot], [1500, 380], [1650, 380], [1650, 240]]],
+      ["mouse", 2, 46, [[330, foot], [330, 560], [740, 560], [740, 405]]],
+      ["cat", 2, 58, [[1311, foot], [1311, 560], [880, 560], [880, 365]]],
+      ["bear", 2, 50, [[1500, foot], [1500, 540], [1650, 540], [1650, 390]]],
     ),
     layer(
       ["bunny", 4, 124, [[250, foot], [250, 820], [640, 820], [640, 470]], [1]],
-      ["cat", 3, 82, [[430, foot], [430, 640], [190, 640], [190, 400]]],
-      ["mouse", 3, 66, [[850, foot], [850, 660], [525, 660], [525, 300]], [0]],
-      ["deer", 4, 144, [[980, foot], [980, 740], [1290, 740], [1290, 420]], [0, 1]],
-      ["bear", 3, 74, [[1135, foot], [1135, 560], [1010, 560], [1010, 330]]],
-      ["puppy", 3, 112, [[1640, foot], [1640, 800], [1490, 800], [1490, 540]], [0]],
-      ["bunny", 4, 70, [[1400, foot], [1400, 940], [1760, 940], [1760, 480]]],
+      ["cat", 3, 82, [[430, foot], [430, 640], [190, 640], [190, 440]]],
+      ["mouse", 3, 66, [[850, foot], [850, 660], [525, 660], [525, 395]], [0]],
+      ["deer", 4, 144, [[980, foot], [980, 740], [1290, 740], [1290, 435]], [0, 1]],
+      ["bear", 3, 74, [[1135, foot], [1135, 590], [1010, 590], [1010, 425]]],
+      ["puppy", 3, 112, [[1640, foot], [1640, 800], [1490, 800], [1490, 480]], [0]],
+      ["bunny", 4, 70, [[1400, foot], [1400, 940], [1760, 940], [1760, 450]]],
       ["cat", 3, 54, [[1230, foot], [1230, 985], [763, 985], [763, 790]]],
       ["puppy", 4, 70, [[1311, foot], [1311, 880]]],
     ),
     layer(
-      ["cat", 4, 150, [[40, foot], [40, 780]]],
-      ["bear", 4, 156, [[1890, foot], [1890, 740]]],
+      ["cat", 4, 150, [[40, foot], [40, 610]]],
+      ["bear", 4, 156, [[1890, foot], [1890, 560]]],
     ),
   ];
 }
@@ -784,7 +786,8 @@ function cute() {
 
 
 // CITYSCAPE DRAWER
-// Draws three rows of plain blocks with a few lit windows, under a round moon.
+// Draws three rows of plain blocks with a few lit windows, in grainy mist under
+// a round moon.
 function cityscape(random) {
   const box = (x, y, wide, tall) => `M${x} ${y}h${wide}v${tall}h${-wide}Z`;
   // A smaller block on a roof, or none.
@@ -796,7 +799,8 @@ function cityscape(random) {
   // A row of buildings, from the left edge of the page to the right.
   // - `low`, `high`: their heights
   // - `pane`: the size of a window, and `lit`: how many have a light on
-  const row = (tone, low, high, slim, broad, pane, lit) => {
+  // - `mist`: how thick it is at the foot
+  const row = (tone, low, high, slim, broad, pane, lit, mist) => {
     const blocks = [], sides = [], lights = [];
     for (let x = -60, wide; x < WIDTH + 60; x += wide + (random(0, 1) < 0.3 ? 14 : 0)) {
       wide = Math.round(random(slim, broad) / 10) * 10;
@@ -808,15 +812,23 @@ function cityscape(random) {
         if (random(0, 1) < lit) lights.push(box(Math.round(left + i * step), Math.round(y + pane + k * step), pane, pane));
       }
     }
+    const down = { x1: 0, x2: 0, y1: HEIGHT - high, y2: HEIGHT };
     return [
-      { tone, d: blocks.join("") }, { tone: 5, d: lights.join(""), opacity: mix(0.3, 0.85, (tone - 2) / 2) },
-      { tone: Math.min(4, tone + 1), d: sides.join(""), opacity: 0.5 },
+      { tone, d: blocks.join("") },
+      { tone: 4, d: sides.join(""), texture: "grain", fade: { ...down, stops: [[0, 0.8], [1, 0.1]] } },
+      { tone: 1, d: blocks.join(""), texture: "grain", fade: { ...down, stops: [[0, 0], [1, mist]] } },
+      { tone: 5, d: lights.join(""), opacity: mix(0.3, 0.85, (tone - 2) / 2) },
     ];
   };
   return [
-    [{ tone: 1, d: circle(1330, 390, 130) }, ...row(2, 330, 720, 110, 200, 14, 0.13)],
-    row(3, 200, 480, 140, 240, 18, 0.14),
-    row(4, 80, 260, 170, 300, 24, 0.12),
+    [
+      { tone: 2, d: circle(1330, 390, 620), texture: "grain", fade: { cx: 1330, cy: 390, r: 620, stops: [[0, 0.7], [0.4, 0.3], [1, 0]] } },
+      { tone: 2, d: circle(1330, 390, 130) },
+      { tone: 4, d: circle(1330, 390, 130), texture: "grain", fade: { x1: 1240, x2: 1390, y1: 280, y2: 470, stops: [[0, 0.5], [1, 0]] } },
+      ...row(2, 330, 720, 110, 200, 14, 0.13, 0.9),
+    ],
+    row(3, 200, 480, 140, 240, 18, 0.14, 0.75),
+    row(4, 80, 260, 170, 300, 24, 0.12, 0.4),
   ];
 }
 
