@@ -65,11 +65,21 @@ export function rowsShown() {
 // Fits group columns into the window's width, for Vertical, up to the number
 // chosen in Customize Metrology Start.
 export function columnsShown(layout) {
-  const style = getComputedStyle(surface);
-  const width = surface.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  const width = surface.clientWidth - 2 * length("--space-side");
   const group = layout.cells * length("--pitch") - length("--space-tile"), gap = length("--space-column");
   const fit = Math.floor((width + gap) / (group + gap));
   return Math.max(1, Math.min(layout.columns, fit));
+}
+
+
+// PAGE ALIGNER
+// Aligns the page's edges with the group columns that have groups, through the
+// counts that styles/pages.css works them out from.
+export function alignPage(layout) {
+  const shown = columnsShown(layout);
+  const used = stackGroups(layout.groups, shown).findLastIndex((list) => list.length) + 1;
+  document.documentElement.style.setProperty("--columns", used || shown);
+  document.documentElement.style.setProperty("--cells", layout.cells);
 }
 
 
@@ -88,6 +98,7 @@ function shapeOf(layout) {
 export function renderSurface(layout, { hold } = {}) {
   shownLayout = layout;
   shape = shapeOf(layout);
+  alignPage(layout);
   const vertical = layout.scroll === "vertical";
   const columns = vertical
     ? stackGroups(layout.groups, columnsShown(layout))
@@ -112,7 +123,7 @@ export function renderSurface(layout, { hold } = {}) {
     }
   }
   surface.querySelector(".empty")?.remove();
-  putColumns(drawn);
+  putColumns(layout.groups.length ? drawn : []);
   if (!layout.groups.length) surface.append(emptyHint());
   // Moving an element in the page takes its focus away.
   if (focused?.isConnected && !focused.contains(document.activeElement)) {
@@ -136,9 +147,11 @@ function measureRange(vertical) {
 // moving an element would cut short its tiles' animations.
 function putColumns(drawn) {
   const columns = [...surface.querySelectorAll(".group-column")];
+  const last = drawn.findLastIndex((list) => list.length);
   columns.slice(drawn.length).forEach((column) => column.remove());
   drawn.forEach((list, i) => {
     const column = columns[i] ?? surface.appendChild(el("div", { class: "group-column" }));
+    column.classList.toggle("spare", i > last);
     list.forEach((node, at) => {
       if (column.children[at] !== node) column.insertBefore(node, column.children[at] ?? null);
     });

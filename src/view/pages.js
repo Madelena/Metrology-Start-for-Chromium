@@ -36,6 +36,10 @@ export function startPages() {
   list = document.getElementById("bookmarks-list");
   pages.addEventListener("wheel", onWheel, { passive: false });
   startTouch();
+  // While Vertical, the bar below the tiles only shows at their end.
+  document.getElementById("bottom-bar").addEventListener("focusin", () => {
+    if (document.documentElement.dataset.scroll === "vertical") surface.scrollTop = surface.scrollHeight;
+  });
   // Focusing something on the hidden page would scroll it into view.
   pages.addEventListener("scroll", () => (pages.scrollTop = 0));
 }

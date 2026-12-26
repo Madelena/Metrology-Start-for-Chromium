@@ -11,7 +11,7 @@ Live tiles for the new tab page, in Metro or Fluent, with no ads and no tracking
 - **Live tiles:** websites with their own feeds, RSS and Atom, calendars from ICS links, weather, and world clocks.
 - **Automatic groups:** fill themselves with your most visited sites, a bookmark folder, or recently closed tabs. Pin tiles to them, or remove the ones you don't want.
 - **Wallpapers:** nine that take the accent color and move as you scroll, as in Windows 8, or Bing's daily wallpaper, or your own picture.
-- **All bookmarks:** scroll on past the end of the tiles, or select **All bookmarks** at the bottom left. Type there to filter them, or right-click a folder's name to hide it.
+- **All bookmarks:** scroll on past the end of the tiles, or select **All bookmarks** at the bottom left, which shows at the end of the tiles when they scroll down. Type there to filter them, or right-click a folder's name to hide it.
 - **Search box:** finds tiles and bookmarks, or searches the web with the browser's own search engine. Enter opens the first result. It can sit on the left, center, or right.
 - **Backup:** export and import everything as one file, including layouts from Metrology Start for Windows.
 - **Keyboard:** everything works without a mouse.

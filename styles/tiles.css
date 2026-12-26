@@ -7,6 +7,9 @@
 
 /* GROUPS */
 .group-column { display: flex; flex-direction: column; gap: var(--space-group); flex: none; }
+:root[data-scroll="vertical"] .group-column { width: var(--group-width); }
+/* Empty columns after the last share what is left beside it, for new groups. */
+:root[data-scroll="vertical"] .group-column.spare { flex: 0 1 auto; min-width: 0; }
 .group { flex: none; }
 /* Contained, so a long name does not make its group wider than its tiles. */
 .group-header { contain: inline-size; position: relative; display: flex; align-items: center; height: var(--header); padding-bottom: var(--space-group-name); }
@@ -186,7 +189,10 @@
 .clock { display: flex; flex-direction: column; justify-content: center; gap: calc(4 * var(--u)); }
 .clock small { margin-left: .2em; font-size: var(--size-caption); font-weight: var(--weight-caption); }
 .clock .big { white-space: nowrap; }
-[data-size="medium"] .clock .big { font-size: var(--size-title); }
+[data-size="medium"] .clock { justify-content: flex-start; }
+/* Digits leave about .19 of their size empty above them, so these smaller ones
+   need the margin to start level with the calendar's. */
+[data-size="medium"] .clock .big { margin-top: calc((var(--size-number) - var(--size-title)) * .19); font-size: var(--size-title); }
 :is([data-size="wide"], [data-size="large"]) .clock .big { font-size: var(--size-number-large); }
 [data-size="small"] .clock .big { font-size: var(--size-heading); font-weight: var(--weight-number-small); }
 

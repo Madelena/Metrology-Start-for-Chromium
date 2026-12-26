@@ -48,6 +48,7 @@
 /* CONTROLS
    In CSS pixels, to stay easy to use in a small window. */
 :root {
+  --dim-top-bar: 540px;                         /* the title row's least width */
   --dim-search: 320px;                          /* the search box's width */
   --dim-search-height: 36px;
   --dim-button: 40px;                           /* the round buttons */
@@ -66,7 +67,7 @@
   --space: calc(var(--u) * var(--space-scale));
 
   /* Page */
-  --space-side: calc(48 * var(--space));        /* left and right edges */
+  --space-side: calc(48 * var(--space));        /* least left and right edges */
   --space-top: calc(28 * var(--space));         /* above the title */
   --space-title: calc(12 * var(--space));        /* below the title */
   --space-surface: calc(8 * var(--space));      /* above and below the tiles */

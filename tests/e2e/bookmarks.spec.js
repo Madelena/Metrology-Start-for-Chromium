@@ -58,6 +58,43 @@ test.describe("the pull, when the tiles all fit", () => {
   });
 });
 
+test.describe("the button, while vertical", () => {
+  // Reads how much of the button shows.
+  const shown = (page) => page.locator("#to-bookmarks").evaluate((node) => Number(getComputedStyle(node).opacity));
+
+  test.describe("when the tiles do not fit", () => {
+    test.use({ layout: { ...MANY, scroll: "vertical", columns: 1 } });
+
+    test("only shows at the end of the tiles", async ({ start }) => {
+      expect(await shown(start)).toBe(0);
+      const scroll = (back) => start.locator("#surface").evaluate((node, back) => (node.scrollTop = node.scrollHeight - node.clientHeight - back), back);
+      await scroll(40);
+      await expect.poll(() => shown(start)).toBe(0);
+      await scroll(0);
+      await expect.poll(() => shown(start)).toBe(1);
+      const last = await start.locator(".tile").last().boundingBox();
+      expect((await start.locator("#to-bookmarks").boundingBox()).y).toBeGreaterThanOrEqual(last.y + last.height);
+      await start.locator("#to-bookmarks").click();
+      await expect.poll(() => open(start)).toBe(true);
+    });
+
+    test("comes into view when the keyboard reaches it", async ({ start }) => {
+      await start.locator(".tile .hit").first().focus();
+      await start.keyboard.press("Tab");
+      await expect(start.locator("#to-bookmarks")).toBeFocused();
+      await expect.poll(() => shown(start)).toBe(1);
+    });
+  });
+
+  test.describe("when the tiles all fit", () => {
+    test.use({ layout: { ...FEW, scroll: "vertical" } });
+
+    test("always shows", async ({ start }) => {
+      expect(await shown(start)).toBe(1);
+    });
+  });
+});
+
 test.describe("the pull, when the tiles do not fit", () => {
   test.use({ layout: MANY });
 

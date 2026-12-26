@@ -17,7 +17,7 @@ Terms shared with Metrology Start keep its meaning. Add a term here before using
 | Filter | The text box in All bookmarks that typing opens |
 | Flip | Moving a tile to its next face |
 | Group | Named tiles that move together |
-| Group column | A vertical stack of groups, used when Scroll direction is Vertical |
+| Group column | A vertical stack of groups, used when Scroll direction is Vertical. Those in use are centered on the page |
 | Insert bar | The line showing where a dragged group will land, or where a tile dropped between groups will start one |
 | Lift | The copy of a tile that follows the pointer during a drag |
 | Live tile source | A feed or calendar whose items become live faces |

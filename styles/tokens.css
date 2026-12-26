@@ -16,6 +16,7 @@
 /* Registered so that `length` in src/view/dom.js reads them in pixels. */
 @property --pitch { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --header { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --space-side { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --space-tile { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --space-column { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --space-group { syntax: "<length>"; inherits: true; initial-value: 0px; }

@@ -26,7 +26,7 @@ import { showPage, startPages } from "./view/pages.js";
 import { startPointer } from "./view/pointer.js";
 import { searchBox } from "./view/search.js";
 import { refreshStatuses } from "./view/settings-card.js";
-import { mountSurface, refreshLive, renderSurface, setCurrent } from "./view/surface.js";
+import { alignPage, mountSurface, refreshLive, renderSurface, setCurrent } from "./view/surface.js";
 import { enterTiles, watchLaunches } from "./view/transitions.js";
 
 const LIST_WAIT = 250;
@@ -92,6 +92,8 @@ async function start() {
   await loadState();
   buildPage();
   startSurface(document.getElementById("surface"));
+  // The title and search box may be painted before the tiles are.
+  alignPage(getLayout());
   startPages();
   startScheduler((key) => {
     if (getLayout().groups.some((group) => group.source === key)) refillGroups();

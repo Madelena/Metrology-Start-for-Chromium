@@ -45,6 +45,39 @@ test("a larger tile size makes every tile larger, with its gap kept", async ({ s
   await expect.poll(async () => Math.round((await first.nth(1).boundingBox()).x - (await first.first().boundingBox()).x)).toBe(170);
 });
 
+test.describe("while vertical", () => {
+  test.use({ layout: { scroll: "vertical", columns: 4, groups: [0, 1].map((column) => ({ column, tiles: websites(3) })) } });
+
+  test("the columns are centered, and the title and buttons keep to their edges", async ({ start }) => {
+    for (const width of [1366, 900]) {
+      await start.setViewportSize({ width, height: 768 });
+      // Reads how far each is from its side of the window.
+      const edges = () => start.evaluate(() => {
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+        const groups = [...document.querySelectorAll(".group")].map((group) => group.getBoundingClientRect());
+        return [groups[0].left, box("#page-title").left, innerWidth - groups.at(-1).right, innerWidth - box("#top-bar > .round").right];
+      });
+      await expect.poll(async () => { const [left, ...rest] = await edges(); return left > 60 && rest.every((edge) => Math.abs(edge - left) <= 1); }).toBe(true);
+    }
+  });
+});
+
+test.describe("the time on a Medium tile", () => {
+  test.use({ layout: { groups: [{ tiles: [{ id: "calendar:", size: 1 }, { id: "clock:", size: 1 }] }] } });
+
+  test("starts level with the calendar's date", async ({ start }) => {
+    // Works out where digits start in their line from the font's own measures.
+    const tops = await start.locator(".face .big").evaluateAll((all) => all.map((node) => {
+      const style = getComputedStyle(node), pen = new OffscreenCanvas(1, 1).getContext("2d");
+      pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const { actualBoundingBoxAscent: digits, fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = pen.measureText("2");
+      return node.getBoundingClientRect().top + (node.getBoundingClientRect().height - up - down) / 2 + up - digits;
+    }));
+    expect(tops).toHaveLength(2);
+    expect(Math.abs(tops[0] - tops[1])).toBeLessThan(1);
+  });
+});
+
 test.describe("a headline", () => {
   test.use({ layout: { groups: [{ tiles: [{ id: "rss:SITE/news.xml", size: 3, feedLook: { showDescription: true } }] }] } });
 

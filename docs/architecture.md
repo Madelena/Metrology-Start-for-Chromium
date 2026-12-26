@@ -46,7 +46,7 @@ A group whose `source` is a live key, such as `topsites:` or `bookmarks:12`, fil
 
 Both rules are in `src/model/arrange.js`, as pure functions.
 
-- **Vertical:** every tile keeps its own cell. `arrangeTiles` is a port of Metrology Start's.
+- **Vertical:** every tile keeps its own cell. `arrangeTiles` is a port of Metrology Start's. The group columns in use are centered, and `styles/pages.css` lines the title, the buttons, and All bookmarks up with their outer edges.
 - **Horizontal:** `packColumns` fills columns from the order of the tiles and the height of the window, and saves nothing. Saved cells are only cleared in a group that is rearranged, so switching back restores the rest.
 
 ## Live data

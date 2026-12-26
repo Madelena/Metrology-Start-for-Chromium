@@ -92,13 +92,27 @@ body { timeline-scope: --tiles; }
 #launch .tile-icon { --icon: var(--dim-icon-large); }
 
 
+/* PAGE EDGES
+   While Vertical, the group columns are centered and set the edges for the bars
+   above and below; src/view/surface.js counts them in --columns and --cells. */
+#start-page { display: grid; grid-template-rows: auto 1fr auto; --page-edge: var(--space-side); }
+:root[data-scroll="vertical"] #start-page {
+  --group-width: calc(var(--cells) * var(--pitch) - var(--space-tile));
+  --columns-width: calc(var(--columns) * (var(--group-width) + var(--space-column)) - var(--space-column));
+  /* Whole pixels keep the tiles' edges sharp. */
+  --tiles-edge: max(var(--space-side), round(down, (100vw - var(--columns-width)) / 2, 1px));
+  /* A single column is narrower than the title and the search box need. */
+  --page-edge: max(var(--space-side), min(var(--tiles-edge), round(down, (100vw - var(--dim-top-bar)) / 2, 1px)));
+  --bottom-bar: calc(var(--dim-button) + 20px);
+}
+
+
 /* TOP BAR */
-#start-page { display: grid; grid-template-rows: auto 1fr auto; }
 #top-bar {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: var(--space-top) var(--space-side) var(--space-title);
+  padding: var(--space-top) var(--page-edge) var(--space-title);
 }
 .page-title {
   margin-right: auto;
@@ -125,11 +139,26 @@ body { timeline-scope: --tiles; }
 .round .icon { width: var(--dim-button-icon); height: var(--dim-button-icon); }
 .round:hover { background: var(--hover); }
 .round:active { background: var(--pressed); }
-/* The arrow to All bookmarks, with its label. */
+
+
+/* BOTTOM BAR
+   The arrow to All bookmarks with its label, and the picture's credit. */
 #to-bookmarks { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 12px 0 10px; }
-#bottom-bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 4px calc(var(--space-side) - 10px) 16px; }
+#bottom-bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 4px calc(var(--page-edge) - 10px) 16px; }
 #credit { overflow: hidden; padding: 4px 10px; color: var(--quiet); font-size: 12px; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 #credit[href]:hover { color: var(--text); text-decoration: underline; }
+/* While Vertical, it lies over the space below the last tiles, and only shows
+   once they are scrolled out of its way. */
+:root[data-scroll="vertical"] #bottom-bar { position: absolute; inset: auto 0 0; pointer-events: none; }
+:root[data-scroll="vertical"] #bottom-bar > * {
+  pointer-events: auto;
+  animation: show-at-end linear both;
+  /* Follows the scrolling, so the rule for reduced motion must not end it. */
+  animation-duration: auto !important;
+  animation-timeline: --tiles;
+  animation-range: calc(100% - 12px) calc(100% - 1px);
+}
+@keyframes show-at-end { from { opacity: 0; pointer-events: none; } }
 
 
 /* SURFACE */
@@ -148,7 +177,12 @@ body { timeline-scope: --tiles; }
   /* A swipe up is for All bookmarks. */
   touch-action: pan-x;
 }
-:root[data-scroll="vertical"] #surface { overflow: hidden auto; touch-action: pan-y; }
+:root[data-scroll="vertical"] #surface {
+  overflow: hidden auto;
+  padding: var(--space-surface) var(--space-side) calc(var(--space-surface) + var(--bottom-bar)) var(--tiles-edge);
+  touch-action: pan-y;
+}
+:root[data-scroll="vertical"] #surface:has(.empty) { padding-left: var(--space-side); }
 /* Padding at the scrolled end is left out of a flex row, so this stands in. */
 :root:not([data-scroll="vertical"]) #surface::after { content: ""; flex: 0 0 1px; }
 
