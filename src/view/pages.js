@@ -36,7 +36,7 @@ export function startPages() {
   list = document.getElementById("bookmarks-list");
   pages.addEventListener("wheel", onWheel, { passive: false });
   startTouch();
-  // While Vertical, the bar below the tiles only shows at their end.
+  // While Vertical, the bar is out of sight until the tiles' end.
   document.getElementById("bottom-bar").addEventListener("focusin", () => {
     if (document.documentElement.dataset.scroll === "vertical") surface.scrollTop = surface.scrollHeight;
   });

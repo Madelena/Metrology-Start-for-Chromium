@@ -59,21 +59,30 @@ test.describe("the pull, when the tiles all fit", () => {
 });
 
 test.describe("the button, while vertical", () => {
-  // Reads how much of the button shows.
-  const shown = (page) => page.locator("#to-bookmarks").evaluate((node) => Number(getComputedStyle(node).opacity));
+  // Reads how much of the button's height is inside the window, from 0 to 1.
+  const shown = (page) => page.locator("#to-bookmarks").evaluate((node) => {
+    const { top, height } = node.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (innerHeight - top) / height));
+  });
 
   test.describe("when the tiles do not fit", () => {
     test.use({ layout: { ...MANY, scroll: "vertical", columns: 1 } });
 
-    test("only shows at the end of the tiles", async ({ start }) => {
+    test("scrolls in right below the last tiles", async ({ start }) => {
       expect(await shown(start)).toBe(0);
       const scroll = (back) => start.locator("#surface").evaluate((node, back) => (node.scrollTop = node.scrollHeight - node.clientHeight - back), back);
-      await scroll(40);
+      // Reads the space between the last tile and the button.
+      const gap = async () => {
+        const last = await start.locator(".tile").last().boundingBox();
+        return Math.round((await start.locator("#to-bookmarks").boundingBox()).y - last.y - last.height);
+      };
+      await scroll(80);
       await expect.poll(() => shown(start)).toBe(0);
-      await scroll(0);
-      await expect.poll(() => shown(start)).toBe(1);
-      const last = await start.locator(".tile").last().boundingBox();
-      expect((await start.locator("#to-bookmarks").boundingBox()).y).toBeGreaterThanOrEqual(last.y + last.height);
+      for (const back of [40, 20, 0]) {
+        await scroll(back);
+        await expect.poll(gap).toBe(14);
+      }
+      expect(await shown(start)).toBe(1);
       await start.locator("#to-bookmarks").click();
       await expect.poll(() => open(start)).toBe(true);
     });
