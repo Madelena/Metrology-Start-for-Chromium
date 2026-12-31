@@ -154,7 +154,10 @@ export function refreshKind(kind) {
 export function sourceStatus(key) {
   const { data, fetched, failed, reason } = liveEntry(key);
   if (busy.has(key) && !data) return t("statusLoading");
-  if (failed) return t({ permission: "statusPermission", network: "statusNetwork" }[reason] ?? "statusFormat");
+  if (failed) {
+    const named = { permission: "statusPermission", network: "statusNetwork", blocked: "statusBlocked" };
+    return t(named[reason] ?? "statusFormat");
+  }
   if (!fetched) return t("statusNever");
   const minutes = Math.floor((Date.now() - fetched) / MINUTE);
   const age = minutes < 1 ? t("justNow") : minutes < 60 ? t("minutesAgo", minutes) : t("hoursAgo", Math.floor(minutes / 60));

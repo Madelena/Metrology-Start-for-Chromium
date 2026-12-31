@@ -93,6 +93,7 @@ export async function startSite() {
     const send = (type, body) => response.writeHead(200, { "content-type": type }).end(body);
     if (!name) send("text/html", home());
     else if (name === "news.xml") send("application/rss+xml", news(base));
+    else if (name === "blocked.xml") response.writeHead(403, { "content-type": "text/html", "cf-mitigated": "challenge" }).end("<title>Just a moment...</title>");
     else if (name === "today.ics") send("text/calendar", calendar());
     else if (name === "icon.svg") send("image/svg+xml", drawing("#7a1fa2"));
     else if (name.startsWith("photo")) send("image/svg+xml", drawing(name.includes("0") ? "#118ab2" : "#ef476f"));

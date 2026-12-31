@@ -115,6 +115,7 @@
   "statusLoading": { "message": "Loading..." },
   "statusPermission": { "message": "Access is needed to show this" },
   "statusNetwork": { "message": "Can't be reached right now" },
+  "statusBlocked": { "message": "The site blocks apps from reading this" },
   "statusFormat": { "message": "Nothing readable was found there" },
   "statusNever": { "message": "Not read yet" },
   "statusItems": { "message": "$1, $2" },

@@ -8,7 +8,8 @@ const TIMEOUT = 20000;
 
 
 // LIVE ERROR
-// Names why a source could not be read: "permission", "network" or "format".
+// Names why a source could not be read: "permission", "network", "blocked" or
+// "format".
 export class LiveError extends Error {
   constructor(reason) {
     super(reason);
@@ -27,6 +28,8 @@ export async function fetchBytes(url) {
       cache: "no-cache",
       signal: AbortSignal.timeout(TIMEOUT),
     });
+    // Cloudflare's bot check, which a fetch can never pass.
+    if (response.headers.get("cf-mitigated") === "challenge") throw new LiveError("blocked");
     if (!response.ok) throw new LiveError("network");
     const parts = [];
     let size = 0;
