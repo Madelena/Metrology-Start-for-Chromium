@@ -133,6 +133,16 @@ test.describe("live tiles", () => {
   });
 });
 
+test.describe("feeds that fail", () => {
+  test.use({ layout: { groups: [{ tiles: [{ id: "rss:SITE/blocked.xml", size: 2 }, { id: "rss:SITE/missing.xml", size: 2 }] }] } });
+
+  test("say whether the site blocks them or can't be reached", async ({ start, site }) => {
+    const status = (name) => start.evaluate(async (key) => (await import("/src/live/scheduler.js")).sourceStatus(key), `rss:${site.url}${name}`);
+    await expect.poll(() => status("blocked.xml")).toBe("The site blocks apps from reading this");
+    await expect.poll(() => status("missing.xml")).toBe("Can't be reached right now");
+  });
+});
+
 test("the code names no host but Open-Meteo's and Bing's", async () => {
   const root = new URL("../../src/", import.meta.url);
   const code = readdirSync(root, { recursive: true, withFileTypes: true }).filter((file) => file.isFile())
